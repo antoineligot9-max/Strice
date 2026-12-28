@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>STRICE running</title>
 <meta name="apple-mobile-web-app-title" content="Strice">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -357,6 +357,11 @@ body[data-tab=accueil] #home,body[data-tab=plan] #tab-plan,body[data-tab=profil]
 .tipc{display:flex;gap:12px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}.tipc .ic{width:26px;height:26px;color:var(--c3);flex:none}.tipc div{display:flex;flex-direction:column;gap:3px;font-size:.92rem}.tipc span{color:var(--muted)}
 #an-top .card{margin-bottom:12px}
 @media (max-width:720px){.kp b{font-size:1.05rem}.note,.jx span{font-size:max(.82rem,1em)}}
+/* application installée : pas de zoom */
+@media (display-mode: standalone){
+  *{touch-action:pan-x pan-y}
+  input,select,textarea{font-size:16px!important}
+}
 </style>
 </head>
 <body>
@@ -539,6 +544,7 @@ body[data-tab=accueil] #home,body[data-tab=plan] #tab-plan,body[data-tab=profil]
 <script>
 (function(){
 'use strict';
+if(navigator.standalone)for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 const $=s=>document.querySelector(s);
 const uid=()=>'i'+Math.random().toString(36).slice(2,9);
 const pad=n=>String(n).padStart(2,'0');
