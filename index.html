@@ -2658,6 +2658,7 @@ Importer => Import
 Réimporter => Reimport
 Données importées => Data imported
 Exporter mes données => Export my data
+Importer une sauvegarde => Import a backup
 Import en cours… => Importing…
 Tout réinitialiser => Reset everything
 Réinitialiser => Reset
@@ -3898,6 +3899,7 @@ function renderOnb(){
   const steps=forme?[0,2,3]:[0,1,2,3];
   const pos=steps.indexOf(onbStep);
   b.append(h('div',{class:'steps-dots'},...steps.map((_,i)=>h('i',{class:i<=pos?'on':''}))));
+  if(onbStep===0)b.append(h('button',{class:'btn wide',type:'button',style:'margin-bottom:12px',text:'Importer une sauvegarde',onclick:()=>$('#bk-imp').click()}));
   const nav=(next,label,ok)=>h('div',{class:'row',style:'margin-top:8px'},
     pos>0?h('button',{class:'btn',type:'button',text:'Retour',onclick:()=>{onbStep=steps[pos-1];renderOnb()}}):null,
     h('button',{class:'btn primary',type:'button',text:label||'Continuer',onclick:()=>{if(ok&&!ok())return;next()}}));
