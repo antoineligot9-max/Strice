@@ -362,6 +362,7 @@ body[data-tab=accueil] #home,body[data-tab=plan] #tab-plan,body[data-tab=profil]
   *{touch-action:pan-x pan-y}
   input,select,textarea{font-size:16px!important}
 }
+html.app,html.app *{touch-action:pan-x pan-y}
 </style>
 </head>
 <body>
@@ -536,6 +537,7 @@ body[data-tab=accueil] #home,body[data-tab=plan] #tab-plan,body[data-tab=profil]
         <button class="btn danger" id="bk-reset" type="button">Tout réinitialiser</button>
       </div>
       <p class="note">Tout est gardé dans ce navigateur. L'export JSON te permet de changer d'appareil.</p>
+      <p class="note">Version 28/12 · 18 h 20</p>
     </div>
   </section>
 </div>
@@ -544,7 +546,13 @@ body[data-tab=accueil] #home,body[data-tab=plan] #tab-plan,body[data-tab=profil]
 <script>
 (function(){
 'use strict';
-if(navigator.standalone)for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+/* application installée : bloque le pincement et le double appui */
+if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){
+  const stop=e=>{if(e.cancelable)e.preventDefault()},o={passive:false,capture:true};
+  for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,stop,o);
+  for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(e.touches.length>1)stop(e)},o);
+  document.documentElement.classList.add('app');
+}
 const $=s=>document.querySelector(s);
 const uid=()=>'i'+Math.random().toString(36).slice(2,9);
 const pad=n=>String(n).padStart(2,'0');
