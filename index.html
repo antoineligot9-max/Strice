@@ -378,7 +378,10 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
   html.app body{overflow:hidden}
   html.app body::after{content:"Tourne ton téléphone à la verticale";position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font:700 1.1rem var(--font-head);text-align:center;padding:20px}
 }
-.ic.shoe{display:inline-flex;align-items:center;justify-content:center}.ic.shoe svg{display:block;width:135%;height:135%;overflow:visible}
+.ic.shoe{display:inline-flex;align-items:center;justify-content:center}.prange{display:flex;align-items:center;gap:3px;min-width:0}.prange select.dd{-webkit-appearance:none;appearance:none;flex:1 1 0;width:0;min-width:0;padding:6px 0;text-align:center;text-align-last:center;font-variant-numeric:tabular-nums}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sgrid .mm{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.step{padding:10px!important}.step-h{margin-bottom:8px!important}.btn.sm.ico{min-width:34px;padding:4px 6px}
+.ic.shoe svg{display:block;width:135%;height:135%;overflow:visible}
 .vmat{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.vmat h3{margin:0;font:700 .95rem var(--font-head)}
 </style>
 </head>
@@ -550,7 +553,7 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
         <button class="btn danger" id="bk-reset" type="button">Tout réinitialiser</button>
       </div>
       <p class="note">Tout est gardé dans ce navigateur. L'export JSON te permet de changer d'appareil.</p>
-      <p class="note">Version 29/12 · 00 h 30</p>
+      <p class="note">Version 29/12 · 01 h 00</p>
     </div>
   </section>
 </div>
@@ -1085,28 +1088,29 @@ function paceText(s){
 function stepCard(s,list,i,inGroup){
   const K=KINDS[s.kind];
   const rerender=()=>{renderEditor();renderPreview();touch()};
+  const act=(label,txt,off,fn,cls)=>h('button',{class:'btn sm ico'+(cls||''),type:'button','aria-label':label,title:label,text:txt,disabled:off,onclick:()=>{fn();rerender()}});
   const tools=h('div',{class:'tools'},
-    h('button',{class:'btn sm',type:'button','aria-label':'Monter',title:'Monter',text:'↑',disabled:i===0,onclick:()=>{[list[i-1],list[i]]=[list[i],list[i-1]];rerender()}}),
-    h('button',{class:'btn sm',type:'button','aria-label':'Descendre',title:'Descendre',text:'↓',disabled:i===list.length-1,onclick:()=>{[list[i+1],list[i]]=[list[i],list[i+1]];rerender()}}),
-    h('button',{class:'btn sm',type:'button','aria-label':'Dupliquer',title:'Dupliquer',text:'Dupliquer',onclick:()=>{list.splice(i+1,0,Object.assign({},s,{id:uid()}));rerender()}}),
-    h('button',{class:'btn sm danger',type:'button','aria-label':'Supprimer',title:'Supprimer',text:'Supprimer',onclick:()=>{list.splice(i,1);rerender()}})
-  );
-  const head=h('div',{class:'step-h'},h('span',{class:'dot'}),h('span',{class:'tt',text:'Étape '+(i+1)+' · '+K.label}),tools);
+    act('Monter','↑',i===0,()=>{[list[i-1],list[i]]=[list[i],list[i-1]]}),
+    act('Descendre','↓',i===list.length-1,()=>{[list[i+1],list[i]]=[list[i],list[i+1]]}),
+    act('Dupliquer','⧉',false,()=>{list.splice(i+1,0,Object.assign({},s,{id:uid()}))}),
+    act('Supprimer','✕',false,()=>{list.splice(i,1)},' danger'));
+  const head=h('div',{class:'step-h'},h('span',{class:'dot'}),h('span',{class:'tt',text:'Étape '+(i+1)}),tools);
+  const two=n=>String(n).padStart(2,'0');
+  const opts=(a,b,pad)=>Array.from({length:b-a+1},(_,k)=>[String(a+k),pad?two(a+k):String(a+k)]);
+  const dd=(v,list,label,fn)=>{const e=sel(list,String(v),label,fn);e.classList.add('dd');return e};
+  const colon=()=>h('span',{class:'u',text:':'});
   const typeSel=sel(Object.keys(KINDS).map(k=>[k,KINDS[k].label]),s.kind,'Type d\'étape',v=>{s.kind=v;rerender()});
   const endSel=sel([['time','Temps'],['distance','Distance'],['lap','Bouton lap']],s.endType,'Fin de l\'étape',v=>{s.endType=v;rerender()});
-  let endCtl=null;
+  let endF=null;
   if(s.endType==='time'){
-    let mi,se;
-    const upd=()=>{s.time=Math.max(0,(parseFloat(mi.value)||0)*60+(parseFloat(se.value)||0));refresh()};
-    mi=numIn(Math.floor(s.time/60),{min:0,max:999,aria:'Minutes'},upd);
-    se=numIn(s.time%60,{min:0,max:59,aria:'Secondes'},upd);
-    endCtl=h('div',{class:'pair'},mi,h('span',{class:'u',text:'min'}),se,h('span',{class:'u',text:'s'}));
+    const t=Math.round(s.time),upd=()=>{s.time=+mi.value*60+ +se.value;refresh()};
+    const mi=dd(Math.floor(t/60),opts(0,Math.max(180,Math.floor(t/60))),'Minutes',upd),se=dd(t%60,opts(0,59,true),'Secondes',upd);
+    endF=field('Durée (min : s)',h('div',{class:'prange'},mi,colon(),se));
   }else if(s.endType==='distance'){
     const unitSel=sel([['m','m'],['km','km']],s.unit,'Unité',v=>{s.unit=v;rerender()});
     const di=numIn(s.unit==='km'?+(s.dist/1000).toFixed(3):s.dist,{min:0,step:s.unit==='km'?0.1:50,aria:'Distance'},v=>{s.dist=Math.max(0,s.unit==='km'?v*1000:v);refresh()});
-    endCtl=h('div',{class:'pair'},di,unitSel);
-  }else endCtl=h('div',{class:'hint',text:'L\'étape se termine quand tu appuies sur lap (non envoyable à intervals.icu).'});
-
+    endF=field('Distance',h('div',{class:'pair'},di,unitSel));
+  }
   const tv=s.targetType==='pace'?(s.zone?'z:'+s.zone:'pace'):'none';
   const tgtSel=sel([['none','Aucune'],...ZK.map(k=>['z:'+k,ZL[k]]),['pace','Allure libre']],tv,'Allure',v=>{
     if(v==='none'){s.targetType='none';s.zone=null}
@@ -1114,22 +1118,24 @@ function stepCard(s,list,i,inGroup){
     else{s.targetType='pace';s.zone=v.slice(2);s.off=0;s.tol=ZT[s.zone];s.pace=ZN[s.zone]}
     rerender();
   });
-  let tgtCtl=null;
+  let pace=null;
   if(s.targetType==='pace'){
-    const range=h('div',{class:'hint',text:(s.zone?'Suit ta zone « '+ZL[s.zone]+' »'+(s.off?' '+(s.off>0?'+':'')+s.off+' s':'')+' · ':'')+paceText(s)});
-    let pm,ps,pt2;
-    const upd=()=>{s.pace=Math.max(60,(parseFloat(pm.value)||0)*60+(parseFloat(ps.value)||0));s.tol=Math.max(0,parseFloat(pt2.value)||0);
+    const r0=paceRange(s),fast=Math.round(r0.fast),slow=Math.round(r0.slow);
+    const sm=v=>dd(Math.floor(v/60),opts(2,Math.max(12,Math.floor(v/60)),true),'Minutes par km',()=>0),ss=v=>dd(v%60,opts(0,59,true),'Secondes par km',()=>0);
+    const am=sm(fast),as=ss(fast),bm=sm(slow),bs=ss(slow);
+    const set=(m,x,v)=>{m.value=String(Math.floor(v/60));x.value=String(v%60)};
+    const upd=isMin=>{
+      let a=+am.value*60+ +as.value,b=+bm.value*60+ +bs.value;
+      if(a>b){if(isMin)b=a;else a=b;set(am,as,a);set(bm,bs,b)}
+      s.pace=(a+b)/2;s.tol=(b-a)/2;
       if(s.zone){s.zone=null;s.off=0;tgtSel.value='pace'}
-      range.textContent=paceText(s);refresh()};
-    pm=numIn(Math.floor(s.pace/60),{min:2,max:12,aria:'Minutes par km'},upd);
-    ps=numIn(+(s.pace%60).toFixed(1),{min:0,max:59.5,step:0.5,aria:'Secondes par km'},upd);
-    pt2=numIn(s.tol,{min:0,max:60,step:0.5,aria:'Tolérance en secondes'},upd);
-    tgtCtl=h('div',{},h('div',{class:'pair'},pm,h('span',{class:'u',text:':'}),ps,h('span',{class:'u',text:'/km'})),
-      h('div',{class:'pair',style:'margin-top:6px'},h('span',{class:'u',text:'±'}),pt2,h('span',{class:'u',text:'s/km'})),range);
+      refresh();
+    };
+    for(const e of[am,as])e.addEventListener('change',()=>upd(true));
+    for(const e of[bm,bs])e.addEventListener('change',()=>upd(false));
+    pace=h('div',{class:'mm'},field('Allure min /km',h('div',{class:'prange'},am,colon(),as)),field('Allure max /km',h('div',{class:'prange'},bm,colon(),bs)));
   }
-  const nameIn=h('input',{type:'text',maxlength:15,placeholder:'Facultatif','aria-label':'Nom de l\'étape',autocomplete:'off'});
-  nameIn.value=s.name||'';nameIn.addEventListener('input',()=>{s.name=nameIn.value;touch()});
-  const grid=h('div',{class:'grid'},field('Type',typeSel),field('Fin de l\'étape',endSel,endCtl),field('Allure',tgtSel,tgtCtl),field('Nom sur la montre',nameIn));
+  const grid=h('div',{class:'sgrid'},field('Type',typeSel),field('Fin de l\'étape',endSel),field('Allure',tgtSel),endF,pace);
   return h('div',{class:'step k-'+s.kind+(inGroup?' in':'')},head,grid);
 }
 function repeatCard(g,list,i){
@@ -2365,6 +2371,9 @@ Plan sur mesure => Tailored plan
 Plan Running Addict => Running Addict plan
 Suivi tel quel : aucun ajustement automatique. => Followed as is: no automatic adjustment.
 Ajustement automatique désactivé. => Automatic adjustment off.
+Allure min /km => Min pace /km
+Allure max /km => Max pace /km
+Durée (min : s) => Duration (min : s)
 Séance vide => Empty session
 Séance supprimée => Session deleted
 Séance non faite => Session missed
