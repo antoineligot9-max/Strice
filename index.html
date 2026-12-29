@@ -399,6 +399,17 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
 .wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.wk7 span{text-align:center;padding:10px 0;border-radius:9px;border:1px solid var(--line);color:var(--muted);font-weight:700;font-size:.78rem}.wk7 span.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rcard{border:1px solid var(--line);background:var(--surface-2);border-radius:14px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:0}
 .rh{display:flex;align-items:center;gap:8px}.rh b{font-size:.84rem;line-height:1.2;min-width:0}.ri{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--surface);color:var(--accent-t);flex:none;font-size:1.1rem}.rcard select{background:var(--surface)}
+.rep{display:flex;flex-direction:column;gap:14px}
+.rep-b{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.rep-h{font-weight:700;margin:4px 0 6px}
+.rep-p{display:flex;flex-direction:column;gap:2px;padding:7px 0;border-top:1px solid var(--line);font-size:.85rem}
+.rep-p em{font-style:normal;color:var(--muted)}
+.rep-z{display:grid;grid-template-columns:7.2em minmax(0,1fr) 6.6em;gap:8px;align-items:center;font-size:.78rem;padding:3px 0}
+.rep-t{height:8px;background:var(--grey);border-radius:4px;overflow:hidden}.rep-t i{display:block;height:100%}
+.rep-v{text-align:right;white-space:nowrap}
+.rep-r{display:grid;grid-template-columns:minmax(0,1fr) auto 4em;gap:10px;font-size:.85rem;padding:5px 0;border-top:1px solid var(--line)}
+.rep-r span:last-child{text-align:right}.rep-ok{color:var(--good);font-weight:700}.rep-ko{color:var(--danger);font-weight:700}
+.rep-run{border-top:1px solid var(--line)}.rep-run>summary{cursor:pointer;padding:10px 0;display:flex;flex-direction:column;gap:2px;list-style:none}.rep-run>summary small{color:var(--muted)}.rep-run>summary b::after{content:' ▾';color:var(--accent-t)}.rep-run[open]>summary b::after{content:' ▴'}.rep-run .rep{padding-bottom:12px}
 </style>
 </head>
 <body>
@@ -568,7 +579,7 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
         <button class="btn danger" id="bk-reset" type="button">Tout réinitialiser</button>
       </div>
       <p class="note">Tout est gardé dans ce navigateur. L'export JSON te permet de changer d'appareil.</p>
-      <p class="note">Version 29/12 · 19 h 45</p>
+      <p class="note">Version 29/12 · 21 h 15</p>
     </div>
   </section>
 </div>
@@ -1734,6 +1745,96 @@ function scoreBar(label,v,c){
 }
 const openActs=new Set();
 function evalText(o){return o.obs.concat(o.adv).join(' ')}
+/* ---------- analyse courte d'une sortie ---------- */
+const paceOf=x=>x.dist>0?x.d/(x.dist/1000):0;
+/* répétitions : segments nettement plus rapides que le reste ; les tours automatiques consécutifs sont fusionnés */
+function findReps(o){
+  const d=o.d;if(!d)return[];
+  const L=d.iv.filter(x=>x.d>=15&&x.dist>0);if(L.length<3)return[];
+  const planned=!!(o.inf&&o.inf.wp);let lim;
+  if(planned)lim=1000/((o.inf.wp+(ZN.ef||o.inf.wp+60))/2);
+  else{
+    const v=L.slice().sort((a,b)=>a.dist/a.d-b.dist/b.d),T=v.reduce((q,x)=>q+x.d,0);let c=0,base=v[0];
+    for(const x of v){c+=x.d;base=x;if(c>=T*.4)break}
+    lim=base.dist/base.d*1.12;
+  }
+  const out=[];let cur=null;
+  for(const x of L){
+    if(x.t!=='RECOVERY'&&x.dist/x.d>=lim){
+      if(!cur){cur={d:0,dist:0,hrw:0,hrs:0};out.push(cur)}
+      cur.d+=x.d;cur.dist+=x.dist;if(x.hr>0){cur.hrw+=x.hr*x.d;cur.hrs+=x.d}
+    }else cur=null;
+  }
+  const R=out.filter(r=>r.d>=20&&r.d<=2400);
+  return R.length>=(planned?2:3)?R:[];
+}
+function zoneMin(a){
+  const z=a.z;if(!z||!z.some(v=>v>0))return null;
+  const n=i=>(+z[i]||0)/60,g=[n(0),n(1),n(2),n(3),n(4)+n(5)+n(6)];
+  return{g,tot:g.reduce((q,v)=>q+v,0),vo:n(5)+n(6),thr:n(3)+n(4)};
+}
+function goalInfo(){
+  const G=S.goal;if(!G||G.type==='forme'||!(G.dist>0))return null;
+  const k=G.dist>=30?'mara':G.dist>=15?'semi':'court';
+  return{k,dist:G.dist,gp:G.target>0&&G.type!=='trail'?G.target/G.dist:0,
+    name:k==='mara'?L2('ton marathon','your marathon'):k==='semi'?L2('ton semi','your half'):L2('ta course','your race'),
+    days:validDate(G.race)&&G.race>=TODAY?diffDays(TODAY,G.race):null};
+}
+/* ce que la sortie a travaillé : chaque critère a un seuil minimal, les points sont classés par « dose » (mesure / dose repère) */
+function sessionReport(a,o){
+  const z=zoneMin(a),R=findReps(o),g=goalInfo(),km=a.dist/1000,min=a.time/60,P=[];
+  const who=g?g.name:L2('ta forme','your fitness');
+  const why=(m,s,c)=>!g?c:g.k==='mara'?m:g.k==='semi'?s:c;
+  const add=(w,title,proof,link)=>P.push({w,title,proof,link});
+  const rk={vma:{d:0,n:0},seuil:{d:0,n:0}};
+  for(const r of R){
+    const p=paceOf(r);
+    if(ZN.vma&&p<=(ZN.r800+ZN.r1000)/2){rk.vma.d+=r.d/60;rk.vma.n++}
+    else if(ZN.seuil&&p<=(ZN.seuil+ZN.am)/2){rk.seuil.d+=r.d/60;rk.seuil.n++}
+  }
+  const vo=Math.max(rk.vma.d,z?z.vo:0),thr=Math.max(rk.seuil.d,z?z.thr:0);
+  if(vo>=4)add(vo/10+.3,L2('VMA (VO2max)','VO2max'),rk.vma.d>=4?L2(rk.vma.n+' fractions rapides, '+Math.round(rk.vma.d)+' min d\'effort',rk.vma.n+' fast reps, '+Math.round(rk.vma.d)+' min of work'):L2(Math.round(z.vo)+' min en zone cardiaque très haute',Math.round(z.vo)+' min in the top heart-rate zones'),
+    why(L2('Augmente ton plafond aérobie : l\'allure marathon devient relativement moins coûteuse.','Raises your aerobic ceiling, so marathon pace costs relatively less.'),L2('Augmente ton plafond aérobie : l\'allure semi devient plus confortable.','Raises your aerobic ceiling, so half pace feels easier.'),L2('Développe directement la vitesse utile en course.','Builds race speed directly.')));
+  if(thr>=8)add(thr/20+.2,L2('Seuil','Threshold'),rk.seuil.d>=8?L2(Math.round(rk.seuil.d)+' min en blocs proches de l\'allure seuil',Math.round(rk.seuil.d)+' min of blocks near threshold pace'):L2(Math.round(z.thr)+' min en zone cardiaque seuil',Math.round(z.thr)+' min in the threshold heart-rate zone'),
+    why(L2('Repousse le moment où l\'effort devient difficile à tenir : utile pour garder ton allure marathon.','Pushes back the point where effort gets hard: helps you hold marathon pace.'),L2('C\'est l\'effort le plus proche de l\'allure semi.','This is the effort closest to half pace.'),L2('Aide à tenir une allure rapide plus longtemps.','Helps you hold a fast pace longer.')));
+  if(g&&g.gp&&o.d){
+    const at=o.d.iv.filter(x=>x.dist>0&&x.d>=60&&Math.abs(paceOf(x)-g.gp)<=8).reduce((q,x)=>q+x.dist,0)/1000;
+    if(at>=2)add(at/8+.5,L2('Allure objectif','Goal pace'),L2(nf.format(at)+' km autour de '+fmtPace(Math.round(g.gp))+'/km',nf.format(at)+' km around '+fmtPace(Math.round(g.gp))+'/km'),L2('Travail le plus spécifique pour '+who+' : ton corps et tes repères apprennent cette allure.','The most specific work for '+who+': your body learns this pace.'));
+  }
+  if(min>=75||km>=16)add(min/100+.4,L2('Sortie longue (résistance)','Long run (durability)'),L2(nf.format(km)+' km en '+fmtDur(a.time)+(g?', soit '+Math.round(km/g.dist*100)+' % de la distance visée':''),nf.format(km)+' km in '+fmtDur(a.time)+(g?', '+Math.round(km/g.dist*100)+' % of race distance':'')),
+    why(L2('Habitue jambes, tendons et réserves d\'énergie à durer : la clé des 10 derniers kilomètres.','Trains legs, tendons and fuel stores to last: key for the final 10 km.'),L2('Te donne de la marge pour finir le semi sans faiblir.','Gives you margin to finish the half strongly.'),L2('Renforce ta base et ta récupération entre les séances dures.','Strengthens your base and recovery between hard sessions.')));
+  if(z){
+    const easy=z.g[0]+z.g[1],part=z.tot>0?easy/z.tot:0;
+    if(easy>=25&&part>=.6)add(easy/90,L2('Endurance fondamentale','Aerobic base'),L2(Math.round(easy)+' min en zones 1-2 ('+Math.round(part*100)+' % de la sortie)',Math.round(easy)+' min in zones 1-2 ('+Math.round(part*100)+' % of the run)'),
+      why(L2('Développe ton moteur aérobie (utilisation des graisses, économie) : la base du marathon.','Builds your aerobic engine (fat use, economy): the base of the marathon.'),L2('Développe la base aérobie qui soutient l\'allure semi.','Builds the aerobic base behind half pace.'),L2('Développe la base aérobie et facilite la récupération.','Builds the aerobic base and helps recovery.')));
+    if(z.g[2]>=12)add(z.g[2]/45,L2('Tempo (aérobie soutenue)','Tempo'),L2(Math.round(z.g[2])+' min en zone 3',Math.round(z.g[2])+' min in zone 3'),
+      why(L2('Effort voisin du marathon : améliore ta capacité à tenir un rythme soutenu longtemps.','Close to marathon effort: improves sustained pace.'),L2('Prépare à tenir un rythme soutenu longtemps.','Prepares you to sustain a strong pace.'),L2('Améliore ta capacité à tenir un rythme soutenu.','Improves your sustained pace.')));
+  }
+  P.sort((x,y)=>y.w-x.w);
+  if(!P.length)add(0,L2('Entretien et régularité','Maintenance'),L2(nf.format(km)+' km en '+fmtDur(a.time),nf.format(km)+' km in '+fmtDur(a.time)),L2('Sortie courte : elle entretient la régularité, sans effet marqué sur un point précis.','Short run: keeps consistency, no marked effect on one quality.'));
+  return{z,R,g,points:P.slice(0,3)};
+}
+function reportBox(a,o){
+  const r=sessionReport(a,o),w=h('div',{class:'rep'}),top=r.points[0];
+  w.append(h('div',{class:'rep-b'},h('span',{class:'lb',text:L2('Ce que cette sortie a travaillé','What this run trained')}),
+    h('p',{class:'rep-h',text:L2('Surtout : ','Mainly: ')+top.title}),
+    ...r.points.map(p=>h('div',{class:'rep-p'},h('b',{text:p.title}),h('span',{text:p.proof}),h('em',{text:p.link}))),
+    r.g&&r.g.days!=null?h('p',{class:'note',style:'margin:8px 0 0',text:L2('Encore '+r.g.days+' jours avant '+r.g.name+'.',r.g.days+' days to '+r.g.name+'.')}):null));
+  if(r.z){
+    const N=[[L2('Z1 récupération','Z1 recovery'),'#8fb8e8'],[L2('Z2 endurance','Z2 endurance'),'#00b894'],[L2('Z3 tempo','Z3 tempo'),'#f2a600'],[L2('Z4 seuil','Z4 threshold'),'#f47230'],[L2('Z5+ intense','Z5+ hard'),'#ec4647']];
+    w.append(h('div',null,h('span',{class:'lb',text:L2('Temps dans les zones (FC)','Time in zones (HR)')}),...r.z.g.map((m,i)=>{const pc=r.z.tot?Math.round(m/r.z.tot*100):0;
+      return h('div',{class:'rep-z'},h('span',{text:N[i][0]}),h('span',{class:'rep-t'},h('i',{style:'width:'+pc+'%;background:'+N[i][1]})),h('span',{class:'rep-v',text:(m>0&&m<1?'<1':Math.round(m))+' min · '+pc+' %'}))})));
+  }else w.append(h('p',{class:'note',style:'margin:0',text:L2('Pas de fréquence cardiaque : temps par zone indisponible.','No heart rate: time in zones unavailable.')}));
+  if(r.R.length){
+    const wp=o.inf&&o.inf.wp,ref=wp||r.R.reduce((q,x)=>q+x.d,0)/(r.R.reduce((q,x)=>q+x.dist,0)/1000);let ok=0;
+    const rows=r.R.map((x,i)=>{const p=paceOf(x),dv=p-ref,good=Math.abs(dv)<=5;if(good)ok++;
+      return h('div',{class:'rep-r'},h('span',{text:(i+1)+'.  '+fmtDist(x.dist)}),h('b',{text:fmtPace(Math.round(p))+'/km'}),h('span',{class:good?'rep-ok':'rep-ko',text:good?'✓':(dv>0?'+':'−')+Math.round(Math.abs(dv))+' s'}))});
+    w.append(h('div',null,h('span',{class:'lb',text:L2('Bilan par répétition','Rep by rep')}),
+      h('p',{class:'note',style:'margin:2px 0 4px',text:wp?L2('Cible '+fmtPace(wp)+'/km (± 5 s)','Target '+fmtPace(wp)+'/km (± 5 s)'):L2('Comparé à ta moyenne '+fmtPace(Math.round(ref))+'/km (± 5 s)','Against your average '+fmtPace(Math.round(ref))+'/km (± 5 s)')}),...rows,
+      h('p',{class:'rep-h',style:'font-size:.85rem',text:L2(ok+' répétition(s) sur '+r.R.length+(wp?' dans la cible':', à allure régulière'),ok+' of '+r.R.length+(wp?' on target':' at a steady pace'))+(wp&&o.inf.reps&&r.R.length!==o.inf.reps?L2(' ('+o.inf.reps+' prévues)',' ('+o.inf.reps+' planned)'):'')})));
+  }
+  return w;
+}
 function renderActs(c2){
   const acts=S.res.acts.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,30),l=h('div',{class:'list'});
   for(const a of acts){
@@ -2223,6 +2324,26 @@ function scrubChart(pts,from,to,opts){
   wrap.append(h('div',{class:'lgd fill'},h('span',null,sw(false),L2('Ajustée du dénivelé','Elevation-adjusted')),h('span',null,sw(true),L2('Brute','Raw'))));
   return wrap;
 }
+let repInit=false;
+function loadRep(a){
+  if(!icu.name||(S.res.det||{})[a.id]||icu.detBusy)return;
+  icu.detBusy=a.id;renderTop();fetchDetail(a).catch(e=>{icu.aiMsg=icuErr(e)}).then(()=>{icu.detBusy=null;renderTop()});
+}
+function lastRuns(){
+  const L=S.res.acts.filter(a=>a.dist>1000).sort((a,b)=>a.date<b.date?1:-1).slice(0,5);
+  if(!repInit&&L.length){repInit=true;openActs.add('r'+L[0].id)}
+  const c=h('section',{class:'card'},h('h2',{class:'ch'},icon('bolt'),L2('Analyse de mes sorties','My run analysis')));
+  for(const a of L){
+    const k='r'+a.id,det=h('details',{class:'rep-run'});if(openActs.has(k))det.open=true;
+    det.append(h('summary',null,h('b',{text:fmtDate(a.date)+' · '+(a.name||'Course')}),h('small',{text:nf.format(a.dist/1000)+' km · '+fmtDur(a.time)+' · '+fmtPace(Math.round(a.time/(a.dist/1000)))+'/km'})));
+    const fill=()=>{if(!det.querySelector('.rep'))det.append(reportBox(a,evalAct(a)));};
+    if(det.open)fill();
+    det.addEventListener('toggle',()=>{if(!det.open){openActs.delete(k);return}openActs.add(k);fill();loadRep(a)});
+    if(icu.detBusy===a.id)det.append(h('p',{class:'note',style:'margin:0 0 8px',text:L2('Chargement des intervalles…','Loading intervals…')}));
+    c.append(det);
+  }
+  return c;
+}
 function renderTop(){
   const el=$('#an-top');if(!el)return;el.replaceChildren();
   const days=perDays(),from=addDays(TODAY,-days+1),pf=addDays(TODAY,-2*days+1),pt=addDays(TODAY,-days);
@@ -2240,6 +2361,7 @@ function renderTop(){
     tile('route',nf.format(Math.round(c.km*10)/10),' km',deltaEl(p&&pc(c.km,p.km),'%',true),'Distance totale'),
     tile('clock',hm(c.t),'',deltaEl(p&&pc(c.t,p.t),'%',true),'Temps d\'entraînement'),
     tile('bolt',e1?fmtPace(Math.round(e1)):'–',' /km',deltaEl(e1&&e0?e1-e0:null,'s',false),'Allure moy. en endurance')));
+  el.append(lastRuns());
   // zones d'allure : temps passé dans chaque zone, séance par séance
   const B=zoneLimits(),f2=s=>fmtPace(Math.round(s));
   const Z=[{l:'Endurance fondamentale',r:'≥ '+f2(B[0]),c:'var(--c2)'},{l:'Endurance active',r:f2(B[0])+'–'+f2(B[1]),c:'var(--c1)'},{l:'Tempo',r:f2(B[1])+'–'+f2(B[2]),c:'var(--c3)'},{l:'Seuil',r:f2(B[2])+'–'+f2(B[3]),c:'var(--c4)'},{l:'VMA',r:'< '+f2(B[3]),c:'var(--c5)'}].map(z=>({...z,t:0}));
