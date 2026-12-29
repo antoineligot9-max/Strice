@@ -412,6 +412,7 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
 .rep-hd{border-top:0;color:var(--muted)}.rep-hd>span{display:flex;align-items:center;justify-content:center;gap:2px}.rep-hd>span:first-child{justify-content:flex-start}.rep-hd small{font-size:.68rem}.rep-hd .ic{width:16px;height:16px}.rep-hd>span>svg{color:var(--danger)}
 .rep-ok{color:var(--good);font-weight:700}.rep-ko{color:var(--danger);font-weight:700}
 .rep-run{border-top:1px solid var(--line)}.rep-run>summary{cursor:pointer;padding:10px 0;display:flex;align-items:center;gap:10px;list-style:none}.rep-run>summary::-webkit-details-marker{display:none}.rep-t2{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.rep-run>summary small{color:var(--muted)}.rep-pm{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:1.15rem;line-height:1;color:var(--accent-t)}.rep-pm::before{content:'+'}.rep-run[open] .rep-pm::before{content:'−'}.rep-run .rep{padding-bottom:12px}
+.ch .ic-insight{width:28px;height:28px}.ht b .htp{font-size:.72em;font-weight:600;color:var(--muted);white-space:nowrap;display:inline}
 </style>
 </head>
 <body>
@@ -581,7 +582,7 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
         <button class="btn danger" id="bk-reset" type="button">Tout réinitialiser</button>
       </div>
       <p class="note">Tout est gardé dans ce navigateur. L'export JSON te permet de changer d'appareil.</p>
-      <p class="note">Version 29/12 · 23 h 40</p>
+      <p class="note">Version 29/12 · 23 h 50</p>
     </div>
   </section>
 </div>
@@ -1901,6 +1902,11 @@ function repTable(rows,last){
     h('div',{class:'rep-r rep-hd',role:'row'},col(icon('sync'),L2('Numéro','Number')),col(icon('route'),'Distance'),col(icon('timer'),L2('Temps','Time')),col(icon('timer'),L2('Allure au km','Pace per km'),'/km'),col(heartIc(),L2('FC moyenne','Average HR')),col(icon(last==='bolt'?'bolt':'mount'),last==='bolt'?L2('Écart à la cible','Gap to target'):L2('Dénivelé positif','Elevation gain'))),
     ...rows.map((r,i)=>h('div',{class:'rep-r',role:'row'},h('span',{text:String(i+1)}),h('span',{text:fmtDist(r.dist)}),h('span',{text:fmtPace(Math.round(r.d))}),h('b',{text:fmtPace(Math.round(paceOf(r)))}),h('span',{text:r.fc?String(r.fc):'–'}),h('span',{class:r.cls||'',text:r.end}))));
 }
+function insightIc(){
+  const s=h('span',{class:'ic ic-insight','aria-hidden':'true'});
+  s.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="10.5" fill="#eaf4ff" stroke="#4d7fa6" stroke-width="2.6"/><path d="M8.6 17.5v-4" stroke="#f5a93b" stroke-width="2.8"/><path d="M13 17.5V8" stroke="#ef4b57" stroke-width="2.8"/><path d="M17.4 17.5v-7" stroke="#2fbf6b" stroke-width="2.8"/><path d="M20.8 20.8l2.4 2.4" stroke="#4d7fa6" stroke-width="3"/><path d="M23.8 23.8l5 5" stroke="#f5a93b" stroke-width="4.6"/></svg>';
+  return s;
+}
 function reportBox(a,o){
   const r=sessionReport(a,o),w=h('div',{class:'rep'});
   w.append(h('div',{class:'rep-b'},h('span',{class:'lb',text:L2('Points positifs','Highlights')}),
@@ -2087,7 +2093,7 @@ function homeStats(){
   const st=G.type==='forme'?G.start:(W[0].monday<G.start?G.start:W[0].monday);
   const km=f=>S.res.acts.filter(a=>a.date>=f&&a.date<=TODAY).reduce((q,a)=>q+a.dist,0)/1000;
   const ss=W.flatMap(w=>w.sessions),past=ss.filter(s=>s.date<=TODAY),cm=cmpMap();
-  return{tot,el,pct:Math.round(el/tot*100),kmP:km(st),kmW:km(mondayOf(TODAY)),done:past.filter(s=>cm[s.id]&&cm[s.id].status==='faite').length,past:past.length,pk:ss.reduce((q,s)=>q+sessKm(s),0),kmAll:km(start)};
+  return{tot,el,pct:Math.round(el/tot*100),kmP:km(st),kmW:km(mondayOf(TODAY)),planW:ss.filter(s=>mondayOf(s.date)===mondayOf(TODAY)).reduce((q,s)=>q+sessKm(s),0),done:past.filter(s=>cm[s.id]&&cm[s.id].status==='faite').length,past:past.length,pk:ss.reduce((q,s)=>q+sessKm(s),0),kmAll:km(start)};
 }
 
 /* ---- Prédiction du temps estimé : records + toutes les sorties des 6 derniers mois (allure, FC en % de la réserve, dénivelé, régularité de FC par zones) ---- */
@@ -2260,7 +2266,12 @@ function renderHome(){
   el.append(c);
   const st=homeStats(),ring=h('span',{class:'ring',style:'--p:'+st.pct});
   const tile=(ic,v,l,sub)=>h('div',{class:'ht'},ic,h('b',{text:v}),h('span',{text:l}),sub?h('small',{text:sub}):null);
-  el.append(h('div',{class:'htiles'},tile(icon('shoe'),S.res.fetched?nf.format(Math.round(st.kmP*10)/10)+' km':'–','depuis le début du plan'),tile(icon('chart'),S.res.fetched?nf.format(Math.round(st.kmW*10)/10)+' km':'–','cette semaine'),tile(ring,st.pct+' %','plan écoulé','jour '+st.el+' sur '+st.tot)));
+  const weekTile=st=>{
+    const t=tile(icon('chart'),S.res.fetched?nf.format(Math.round(st.kmW*10)/10)+(st.planW>0?'':' km'):'–','cette semaine');
+    if(st.planW>0)t.querySelector('b').append(h('span',{class:'htp',text:' / '+Math.round(st.planW)+' km'}));
+    return t;
+  };
+  el.append(h('div',{class:'htiles'},tile(icon('shoe'),S.res.fetched?nf.format(Math.round(st.kmP*10)/10)+' km':'–','depuis le début du plan'),weekTile(st),tile(ring,st.pct+' %','plan écoulé','jour '+st.el+' sur '+st.tot)));
   const pc=predCard();if(pc)el.append(pc);
   const bar=(ic,l,v,sub,p)=>h('div',{class:'hp'},h('span',{class:'hpi'},ic),h('div',{class:'hpb'},h('span',{class:'lb',text:l}),h('div',{class:'hpv'},h('b',{text:v}),h('small',{text:sub})),h('div',{class:'bar','aria-hidden':'true'},h('i',{style:'width:'+Math.min(100,p||0)+'%'}))));
   el.append(h('section',{class:'card hprog'},h('h2',null,icon('chart'),' Ma progression'),
@@ -2427,7 +2438,7 @@ function loadRep(a){
 function lastRuns(){
   const L=S.res.acts.filter(a=>a.dist>1000).sort((a,b)=>a.date<b.date?1:-1).slice(0,5);
   
-  const c=h('section',{class:'card'},h('h2',{class:'ch'},icon('bolt'),L2('Analyse de mes sorties','My run analysis')));
+  const c=h('section',{class:'card'},h('h2',{class:'ch'},insightIc(),L2('Analyse de mes sorties','My run analysis')));
   for(const a of L){
     const k='r'+a.id,det=h('details',{class:'rep-run'});if(openActs.has(k))det.open=true;
     det.append(h('summary',null,h('span',{class:'rep-t2'},h('b',{text:fmtDate(a.date)+' · '+(a.name||'Course')}),h('small',{text:nf.format(a.dist/1000)+' km · '+fmtDur(a.time)+' · '+fmtPace(Math.round(a.time/(a.dist/1000)))+'/km'})),h('i',{class:'rep-pm','aria-hidden':'true'})));
