@@ -210,7 +210,7 @@ textarea{font:inherit;color:inherit;background:var(--surface-2);border:1px solid
 .ch{display:flex;align-items:center;gap:10px}.ch h2{margin:0}h2.ch{margin:0}.gcard{cursor:pointer}.gcard:focus-visible{outline:2px solid var(--accent-t)}.go{display:inline-flex;align-items:center;gap:4px;color:var(--accent-t);font-weight:700;font-size:.85rem}.go .ic{width:16px;height:16px}
 .gseg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 10px}.gseg span{text-align:center;padding:9px 2px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-weight:700;font-size:.85rem}.gseg span.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .gmain{display:flex;align-items:center;gap:12px;margin-bottom:8px}.gmain>b{font:800 1.9rem/1 var(--font-head);font-variant-numeric:tabular-nums}.gmain span b{display:block}.gmain small{display:block;color:var(--muted)}.gsum{font:700 1.2rem var(--font-head);margin:10px 0 4px}
-.ztile{display:flex;flex-direction:column;gap:3px}.zh{display:flex;align-items:center;gap:8px}.zh .ei{width:30px;height:30px;font-size:1rem}.z-ef{background:#1f7a5a}.z-am{background:#2f61c4}.z-seuil{background:#c2551e}.z-vma{background:#7c4dbd}.ztile .u{color:var(--muted);font-size:.85rem}
+.ztile{display:flex;flex-direction:column;gap:3px}.zh{display:flex;align-items:center;gap:8px}.zh .ei{width:30px;height:30px;font-size:1rem}.z-ef,.z-am,.z-seuil,.z-vma{background:#0f2a57}.ztile .u{color:var(--muted);font-size:.85rem}
 .phead{position:sticky;top:0;z-index:6;background:var(--bg);padding:max(8px,env(safe-area-inset-top)) 0 8px;margin-bottom:8px;box-shadow:0 1px 0 var(--line)}.ptitle{font-size:1.9rem;letter-spacing:.04em;margin:0 0 6px}.phead .shortc{margin:0}
 .tiles{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .tile{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px}
@@ -383,6 +383,13 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
 .step{padding:10px!important}.step-h{margin-bottom:8px!important}.btn.sm.ico{min-width:34px;padding:4px 6px}
 .ic.shoe svg{display:block;width:135%;height:135%;overflow:visible}
 .vmat{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.vmat h3{margin:0;font:700 .95rem var(--font-head)}
+.zt2{table-layout:fixed;width:100%;font-size:.84rem}.zt2 th{text-transform:none;letter-spacing:0;font-size:.66rem;padding:4px 1px;text-align:center;white-space:nowrap}.zt2 td{padding:5px 1px;text-align:center;white-space:nowrap}
+.zt2 th:nth-child(1){width:29%}.zt2 th:nth-child(2){width:22%}.zt2 th:nth-child(3){width:12%}.zt2 th:nth-child(4){width:27%}.zt2 th:nth-child(5){width:10%}
+.zt2 .btn.sm{padding:2px 0;width:100%;min-width:0}.zt2 .prange{gap:1px}.zt2 .prange select.dd{min-height:32px;border-radius:6px}.zt2 .prange.man select{border-color:var(--accent-t);color:var(--accent-t);font-weight:700}
+.ei svg{width:24px;height:24px}.ei.zlogo svg{width:34px;height:34px}.g1{background:#fff!important}.gbtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}
+#zhead{gap:6px}.ztile{padding:8px!important;gap:1px!important}.ztile .zh .ei{width:26px;height:26px;font-size:.9rem;border-radius:8px}.ztile .zh .ei svg{width:20px;height:20px}.ztile b{font-size:1.05rem!important}.ztile small{font-size:.68rem!important;line-height:1.2}
+.ch.phd{flex-wrap:nowrap;gap:7px}h2.phd{font-size:1rem;white-space:nowrap}.phd .ei{width:30px;height:30px}.phd .sp{flex:1;min-width:0}.phd .btn.sm{flex:none;white-space:normal;width:98px;font-size:.68rem;line-height:1.2;padding:4px 6px;text-align:center}
+@media(max-width:340px){h2.phd{font-size:.88rem}.phd .ei{display:none}.zt2 th{font-size:.55rem}.zt2 th:nth-child(1){width:30%}}
 </style>
 </head>
 <body>
@@ -408,12 +415,11 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
     <section class="card gcard" id="gcard" role="button" tabindex="0" aria-label="Choisir mon objectif"></section>
     <div class="two" style="margin-top:8px">
       <div class="card">
-        <h2 class="ch"><span class="ei g2">⏱️</span>Mes performances</h2>
+        <h2 class="ch phd"><span class="ei g2">⏱️</span>Mes performances<span class="sp"></span><button class="btn sm" id="imp" type="button">↻ Actualiser avec Intervals</button></h2>
         <div class="stack" style="margin-top:12px">
           <div id="perf-box"></div>
-          <div class="row"><button class="btn primary" id="imp" type="button">↻ Mettre à jour avec Intervals</button><span class="note" id="imp-msg" style="margin:0"></span></div>
-          <p class="note" style="margin:0">Tout est modifiable (format h:mm:ss ou mm:ss). Un changement met à jour les allures, donc toutes les séances de tes plans.</p>
-          <div id="coh" class="stack"></div>
+          <span class="note" id="imp-msg" style="margin:0"></span>
+          <p class="note" style="margin:0">Un changement met à jour les allures, donc toutes les séances de tes plans.</p>
         </div>
       </div>
       <div class="card">
@@ -427,9 +433,9 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
       </div>
     </div>
     <div class="card" style="margin-top:8px">
-      <h2>Toutes les zones</h2>
-      <div style="overflow-x:auto;margin-top:8px"><table class="zt" id="zt"></table></div>
-      <p class="note">Modifie une allure pour la fixer à la main (↺ pour revenir au calcul). Toutes les séances liées à cette zone se mettent à jour.</p>
+      <h2 class="ch"><span class="ei zlogo"><svg aria-hidden="true" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="13" fill="#0f2a57"/><rect x="8" y="9" width="27" height="33" rx="4" fill="#a86b3c"/><rect x="15" y="6" width="13" height="7" rx="2.5" fill="#e8c9a6"/><g stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12.5 20l2 2 3.5-4M12.5 28l2 2 3.5-4M12.5 36l2 2 3.5-4M21.500 20.500h9M21.500 28.500h5M21.500 36.500h3"/></g><circle cx="34" cy="33" r="10.5" fill="#d92f2f" stroke="#0f2a57" stroke-width="1.5"/><circle cx="34" cy="33" r="6.800" fill="#fff"/><circle cx="34" cy="33" r="3.400" fill="#d92f2f"/><path d="M34 33l8-8M39.500 27.500v-4l3-2.500v3.500h3.500l-2.500 3z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" fill="#fff"/></svg></span>Toutes les zones</h2>
+      <table class="zt zt2" id="zt" style="margin-top:8px"></table>
+      <p class="note">Allures en min:s par km. Choisis une valeur pour la fixer à la main (↺ pour revenir au calcul). Toutes les séances liées à cette zone se mettent à jour.</p>
     </div>
   </section>
 
@@ -553,7 +559,7 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
         <button class="btn danger" id="bk-reset" type="button">Tout réinitialiser</button>
       </div>
       <p class="note">Tout est gardé dans ce navigateur. L'export JSON te permet de changer d'appareil.</p>
-      <p class="note">Version 29/12 · 01 h 00</p>
+      <p class="note">Version 29/12 · 10 h 20</p>
     </div>
   </section>
 </div>
@@ -592,7 +598,7 @@ let LANG='fr';try{LANG=localStorage.getItem('pm.lang')==='en'?'en':'fr'}catch(e)
 const LOC=()=>LANG==='en'?'en-GB':'fr-FR';
 let nf=new Intl.NumberFormat(LOC(),{maximumFractionDigits:1});
 function fmtPace(sec){
-  sec=Math.round(sec*2)/2;
+  sec=Math.round(sec);
   const m=Math.floor(sec/60);let s=sec-m*60;
   const t=Number.isInteger(s)?String(s).padStart(2,'0'):s.toFixed(1).padStart(4,'0');
   return m+':'+t;
@@ -2024,7 +2030,7 @@ function renderHome(){
   const el=$('#home');if(!el)return;el.replaceChildren();
   const P=planOf(S.act),G=P.goal,W=P.weeks;
   {const dj=G.type!=='forme'&&validDate(G.race)?diffDays(TODAY,G.race):null;
-  el.append(h('div',{class:'hh'},h('div',{class:'hh1'},h('h1',{class:'brand',text:'STRICE running'}),langSwitch()),
+  el.append(h('div',{class:'hh'},h('div',{class:'hh1'},h('h1',{class:'brand',text:'STRICE running'})),
     h('div',{class:'hh2'},dj!=null&&dj>=0?h('div',{class:'jx'},h('b',{text:'J-'+dj}),h('span',{text:(G.name||'Course')})):h('span'),
       h('button',{class:'syncb'+(icu.busy?' spin':''),type:'button',title:'Synchroniser','aria-label':'Synchroniser mes sorties',disabled:icu.busy,onclick:homeSync},icon('sync'),h('span',{text:'Sync'})))))}
   if(!W.length){el.append(h('div',{class:'card'},h('p',{text:'Aucun plan pour le moment.'}),h('button',{class:'btn primary',type:'button',text:'Créer mon plan',onclick:()=>showTab('objectifs')})));return}
@@ -2374,6 +2380,10 @@ Ajustement automatique désactivé. => Automatic adjustment off.
 Allure min /km => Min pace /km
 Allure max /km => Max pace /km
 Durée (min : s) => Duration (min : s)
+Modifier mon objectif => Change my goal
+↻ Actualiser avec Intervals => ↻ Refresh from Intervals
+Allure Spécifique => Specific pace
+Temps souhaité (h:min:s) => Target time (h:min:s)
 Séance vide => Empty session
 Séance supprimée => Session deleted
 Séance non faite => Session missed
@@ -3307,23 +3317,32 @@ function renderHeader(){
 /* ---------- performances et allures ---------- */
 function perfBlock(main){
   const P=S.profile,box=h('div',{class:'stack'});
-  const idf=n=>main?{id:n}:{};
-  const inT=(label,key,ph,lo,hi)=>{
-    const i=h('input',Object.assign({type:'text',placeholder:ph,autocomplete:'off','aria-label':label},idf('p-'+key)));
-    i.value=P[key]>0?fmtHMS(P[key]):'';
-    i.addEventListener('change',()=>{
-      const v=parseHMS(i.value);
-      if(i.value.trim()===''){snap();P[key]=0}
-      else if(!(v>=lo&&v<=hi)){toast('Temps invalide : écris par exemple 1:30:00 ou 40:30.');i.value=P[key]>0?fmtHMS(P[key]):'';return}
-      else{snap();P[key]=Math.round(v)}
-      recomputeZones();renderAll();persist();
+  const two=n=>String(n).padStart(2,'0');
+  const picker=(label,key,parts,lo,hi,msg)=>{
+    const v=P[key]>0?Math.round(P[key]):0;
+    const els=parts.map(([unit,from,to,aria],k)=>{
+      const cur=v?Math.floor(v/unit)%(k?60:1000):null;
+      const list=[['','–']];for(let n=from;n<=to;n++)list.push([String(n),k?two(n):String(n)]);
+      const e=sel(list,cur==null?'':String(cur),label+', '+aria,()=>{
+        if(els.every(x=>x.value==='')){snap();P[key]=0}
+        else{
+          els.forEach(x=>{if(x.value==='')x.value=x.options[1].value});
+          const t=els.reduce((a,x,i)=>a+ +x.value*parts[i][0],0);
+          if(!(t>=lo&&t<=hi)){toast(msg);return}
+          snap();P[key]=t;
+        }
+        recomputeZones();renderAll();persist();
+      });
+      e.classList.add('dd');if(main)e.id='p-'+key+(k?'-'+k:'');return e;
     });
-    return field(label,i);
+    const kids=[];els.forEach((e,i)=>{if(i)kids.push(h('span',{class:'u',text:':'}));kids.push(e)});
+    return field(label,h('div',{class:'prange'},...kids));
   };
-  const f10=h('div',{class:'grow'},inT('10 km','t10','ex. 40:30',600,7200)),fsm=h('div',{class:'grow'},inT('Semi-marathon','semi','ex. 1:30:00',1800,20000)),fma=h('div',{class:'grow'},inT('Marathon','mara','ex. 3:32:00',7200,40000));
-  const vp=h('input',Object.assign({type:'text',placeholder:'3:30',autocomplete:'off','aria-label':'VMA allure'},idf('p-vma')));vp.value=P.vma>0?fmtPace(P.vma):'';
-  vp.addEventListener('change',()=>{const v=parseHMS(vp.value);if(!(v>=150&&v<=330)){toast('VMA invalide : écris l\'allure, par exemple 3:30.');renderAll();return}snap();P.vma=Math.round(v);recomputeZones();renderAll();persist()});
-  box.append(h('div',{class:'row'},f10,fsm),h('div',{class:'row'},fma,h('div',{class:'grow'},field('VMA (min/km)',vp))));
+  const hms=max=>[[3600,0,max,'heures'],[60,0,59,'minutes'],[1,0,59,'secondes']];
+  const inT=(label,key,lo,hi,hmax)=>picker(label,key,hms(hmax),lo,hi,'Temps hors limites : ajuste les autres listes.');
+  const f10=h('div',{class:'grow'},inT('10 km (h:min:s)','t10',600,7200,2)),fsm=h('div',{class:'grow'},inT('Semi (h:min:s)','semi',1800,20000,5)),fma=h('div',{class:'grow'},inT('Marathon (h:min:s)','mara',7200,40000,11));
+  const vp=picker('VMA (min:s /km)','vma',[[60,2,5,'minutes'],[1,0,59,'secondes']],150,330,'VMA hors limites : choisis entre 2:30 et 5:30.');
+  box.append(h('div',{class:'row'},f10,fsm),h('div',{class:'row'},fma,h('div',{class:'grow'},vp)));
   return box;
 }
 function zoneTiles(){
@@ -3332,27 +3351,25 @@ function zoneTiles(){
   const meta={ef:['🫁','EF','Endurance fondamentale'],seuil:['🔥','Seuil','Seuil aérobie'],am:['🏃','Tempo','Allure marathon'],vma:['⚡','VMA','Vitesse maximale aérobie']};
   return['ef','am','seuil','vma'].map(k=>{
     const u=T[k].used,pc=P.vma>0&&u>0?Math.round(P.vma/u*100):0,m=meta[k];
-    return h('div',{class:'tile ztile'},h('div',{class:'zh'},h('span',{class:'ei z-'+k,text:m[0]}),h('span',{class:'lb',text:m[1]})),
+    return h('div',{class:'tile ztile'},h('div',{class:'zh'},k==='ef'?svgTile('z-ef',ZHEAD):k==='am'?svgTile('z-am',ZRUN):h('span',{class:'ei z-'+k,text:m[0]}),h('span',{class:'lb',text:m[1]})),
       h('div',null,h('b',{text:fmtPace(u)}),h('span',{class:'u',text:' min/km'})),
       h('small',{text:m[2]+(k!=='vma'&&pc?' · '+pc+' % VMA':'')}),h('small',{text:fr[T[k].from]||''}));
   });
 }
-let cohEl=null;
+const TARGET='<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"><path stroke="#d9482b" d="M20.6 10.2A9.2 9.2 0 1 1 13.8 3.4M15.9 11.2a4.3 4.3 0 1 1-3.1-3.1"/><path stroke="#155d7a" d="M11.5 12.5L18 6M18 6V2.8M18 6h3.2M18 2.8l3.2 3.2"/></svg>';
+const ZHEAD='<svg viewBox="0 0 24 24" fill="#ffd23f" stroke="#0f2a57" stroke-width="1" stroke-linejoin="round"><path d="M4 22v-5C2 15 1.500 13 1.500 10.500 1.500 5.500 5 2.500 9 2.500s6.500 3 6.500 6.500l2 4-2 .500v1l-1 .700 1 .800-.500 3c-.300 1-1.500 1-3.500.800V22z"/><path stroke="#ffd23f" stroke-width="1.700" stroke-linecap="round" fill="none" d="M18.500 13.500l4-2M19 15.800h4M18.500 18l4 2"/></svg>',ZRUN='<svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.500" r="1.600" fill="#ffd23f"/><path d="M12 21l1.500-6-3-3 1-5 4 2 2 3 3.500 1M11.500 7L8 8.500 6.500 12M10.500 12L8 18l-4 .500"/></svg>';
+function svgTile(cls,svg){const e=h('span',{class:'ei '+cls,'aria-hidden':'true'});e.innerHTML=svg;return e}
 function goalCard(){
   const G=S.goal,P=S.profile,box=$('#gcard');if(!box)return;
-  if(!cohEl)cohEl=$('#coh');
   box.replaceChildren();
   const kind=G.type==='forme'?'forme':G.type==='trail'?'trail':goalKind(G);
-  const segs=[['5 km','5k'],['10 km','10k'],['Semi','semi'],['Marathon','marathon']];
-  const cur=kind==='forme'||kind==='trail'?'':(Math.abs(G.dist-5)<1?'5k':Math.abs(G.dist-10)<1?'10k':Math.abs(G.dist-21.0975)<1.5?'semi':'marathon');
-  box.append(h('div',{class:'ch'},h('span',{class:'ei g1',text:'🎯'}),h('h2',{text:'Mon objectif'}),h('span',{class:'sp'}),h('span',{class:'go'},'Modifier',icon('arrow'))));
-  if(kind==='forme')box.append(h('p',{class:'gsum',text:'Garder la forme'}),h('p',{class:'note',style:'margin:0',text:'Touche pour choisir un autre objectif.'}));
+  box.append(h('div',{class:'ch'},svgTile('g1',TARGET),h('h2',{text:'Mon objectif'})));
+  if(kind==='forme')box.append(h('p',{class:'gsum',text:'Garder la forme'}),h('p',{class:'note',style:'margin:0',text:'Choisis un autre objectif quand tu veux.'}));
   else{
-    box.append(h('div',{class:'gseg'},...segs.map(([l,k])=>h('span',{class:k===cur?'on':'',text:l}))));
     const dj=validDate(G.race)?diffDays(TODAY,G.race):null;
     box.append(h('div',{class:'gmain'},h('b',{text:G.target>0?fmtHMS(G.target):'–'}),h('span',null,h('b',{text:G.name||'Objectif'}),h('small',{text:(G.dist?nf.format(G.dist)+' km':'')+(validDate(G.race)?' · '+fmtDate(G.race):'')+(dj!=null&&dj>=0?' · J-'+dj:'')}))));
   }
-  if(cohEl)box.append(cohEl);
+  box.append(h('span',{class:'btn primary wide gbtn'},'Modifier mon objectif',icon('arrow')));
 }
 /* ---- test VMA 6 min (demi-Cooper) : VMA en km/h = distance en mètres / 100 ---- */
 function best6(time,vel){
@@ -3402,8 +3419,7 @@ function vmaBox(){
   const box=h('div',{class:'stack vmat'},h('h3',{text:'Test VMA (6 min)'}),
     field('Distance parcourue en 6 min (m)',inp),
     h('button',{class:'btn',type:'button',text:'Lire depuis ma sortie',onclick:fromRun}),msg,out);
-  if(P.vma>0&&P.src!=='vma')box.append(h('p',{class:'note',style:'margin:0',text:'Tes allures suivent surtout tes performances, pas la VMA.'}),
-    h('button',{class:'btn sm',type:'button',text:'Calculer mes allures avec la VMA',onclick:()=>{snap();P.src='vma';recomputeZones();renderAll();persist();toast('Allures calculées avec la VMA.',()=>undo())}}));
+  if(P.vma>0&&P.src!=='vma')box.append(h('button',{class:'btn sm',type:'button',text:'Calculer mes allures avec la VMA',onclick:()=>{snap();P.src='vma';recomputeZones();renderAll();persist();toast('Allures calculées avec la VMA.',()=>undo())}}));
   return box;
 }
 function renderProfile(){
@@ -3412,27 +3428,19 @@ function renderProfile(){
   $('#src-refs').setAttribute('aria-pressed',P.src!=='vma');$('#src-vma').setAttribute('aria-pressed',P.src==='vma');
   $('#zhead').replaceChildren(...zoneTiles());
   $('#zsrc').textContent=(P.recent>0?'Allure moyenne de tes sorties récentes : '+fmtPace(P.recent)+'/km (prise en compte pour l\'EF). ':'')+'Seuil ≈ allure de ton semi, Tempo ≈ allure marathon, VMA = ta vitesse maximale aérobie.';
-  const co=cohEl||$('#coh');co.replaceChildren();
-  if(G.type!=='forme'&&G.target>0&&G.dist>0){
-    const best=['t10','semi','mara'].filter(k=>P[k]>0).sort((a,b)=>Math.abs(Math.log(DIST[a]/G.dist))-Math.abs(Math.log(DIST[b]/G.dist)))[0];
-    if(best&&G.type!=='trail'){
-      const m=predict(P[best],DIST[best],G.dist),d=m-G.target,pc=d/G.target;
-      co.append(h('p',{class:'note '+(pc<=0.02?'ok':pc>0.07?'warn':''),style:'margin:0',text:'Tes performances prédisent ≈ '+fmtHMS(m)+' sur '+nf.format(G.dist)+' km : l\'objectif '+fmtHMS(G.target)+(pc<=0.02?' est cohérent.':pc<=0.07?' est ambitieux.':' est très ambitieux.')}));
-    }
-  }
   const T=zoneTable(S),tb=$('#zt');tb.replaceChildren();
-  tb.append(h('tr',null,h('th',{text:'Zone'}),h('th',{text:'Performances'}),h('th',{text:'VMA'}),h('th',{text:'Utilisée'}),h('th')));
-  for(const k of ZK){
-    const z=T[k],man=z.from==='manual';
-    const inp=h('input',{type:'text','aria-label':'Allure '+ZL[k],autocomplete:'off'});inp.value=fmtPace(z.used);
-    inp.addEventListener('change',()=>{
-      const v=parseHMS(inp.value);
-      if(!(v>=120&&v<=720)){toast('Allure invalide : écris par exemple 4:30.');inp.value=fmtPace(T[k].used);return}
-      snap();S.profile.manual[k]=r05(v);recomputeZones();renderAll();persist();
-    });
-    tb.append(h('tr',null,h('td',{text:ZL[k]}),h('td',{class:'src',text:z.refs?fmtPace(z.refs):'–'}),h('td',{class:'src',text:z.vma?fmtPace(z.vma):'–'}),
-      h('td',null,inp,man?h('span',{class:'man',text:' fixée'}):null),
-      h('td',null,man?h('button',{class:'btn sm',type:'button',title:'Revenir au calcul automatique','aria-label':'Réinitialiser '+ZL[k],text:'↺',onclick:()=>{delete S.profile.manual[k];recomputeZones();renderAll();persist()}}):null)));
+  tb.append(h('tr',null,...['Allure Spécifique','Performances','VMA','Utilisée',''].map(x=>h('th',{text:x}))));
+  const two=n=>String(n).padStart(2,'0');
+  for(const[k,label]of[['ef','EF'],['vma','VMA'],['r800','5K'],['r1000','10K'],['seuil','Semi'],['am','Marathon']]){
+    const z=T[k],man=z.from==='manual',u=Math.round(z.used);
+    const opts=(a,b,pad)=>{const l=[];for(let n=a;n<=b;n++)l.push([String(n),pad?two(n):String(n)]);return l};
+    let mm,ss;
+    const save=()=>{const v=+mm.value*60+ +ss.value;snap();S.profile.manual[k]=v;recomputeZones();renderAll();persist()};
+    mm=sel(opts(2,12),String(Math.floor(u/60)),label+', minutes',save);ss=sel(opts(0,59,true),String(u%60),label+', secondes',save);
+    mm.classList.add('dd');ss.classList.add('dd');
+    tb.append(h('tr',null,h('td',{text:label}),h('td',{class:'src',text:z.refs?fmtPace(z.refs):'–'}),h('td',{class:'src',text:z.vma?fmtPace(z.vma):'–'}),
+      h('td',null,h('div',{class:'prange'+(man?' man':'')},mm,h('span',{class:'u',text:':'}),ss)),
+      h('td',null,man?h('button',{class:'btn sm',type:'button',title:'Revenir au calcul automatique','aria-label':'Réinitialiser '+label,text:'↺',onclick:()=>{snap();delete S.profile.manual[k];recomputeZones();renderAll();persist()}}):null)));
   }
 }
 
@@ -3527,14 +3535,26 @@ function goalForm(G,onChange,part){
     const pi=h('div',{class:'note',style:'margin:0',text:paceInfo(G)});
     di.addEventListener('input',()=>{G.dist=parseFloat(di.value)||0;pi.textContent=paceInfo(G);chg()});
     const dp=h('input',{type:'number',min:0,max:20000,step:'50','aria-label':'Dénivelé positif'});dp.value=G.dplus||'';dp.addEventListener('input',()=>{G.dplus=parseFloat(dp.value)||0;pi.textContent=paceInfo(G);chg()});
-    const tg=h('input',{type:'text',placeholder:'ex. 3:10:00','aria-label':'Temps souhaité',autocomplete:'off'});tg.value=G.target>0?fmtHMS(G.target):'';
-    tg.addEventListener('input',()=>{const v=parseHMS(tg.value);if(v>=600&&v<=400000){G.target=Math.round(v);pi.textContent=paceInfo(G);chg()}});
+    const two=n=>String(n).padStart(2,'0'),cur=G.target>0?Math.round(G.target):0;
+    const parts=[[3600,48,'heures'],[60,59,'minutes'],[1,59,'secondes']];
+    const tsel=parts.map(([unit,max,aria],k)=>{
+      const v=cur?(k?Math.floor(cur/unit)%60:Math.floor(cur/unit)):null;
+      const list=[['','–']];for(let n=0;n<=Math.max(max,v||0);n++)list.push([String(n),k?two(n):String(n)]);
+      const e=sel(list,v==null?'':String(v),'Temps souhaité, '+aria,()=>{
+        tsel.forEach(x=>{if(x.value==='')x.value='0'});
+        const t=tsel.reduce((q,x,i)=>q+ +x.value*parts[i][0],0);
+        G.target=t>=600?t:0;pi.textContent=paceInfo(G);upd();chg();
+      });
+      e.classList.add('dd');return e;
+    });
+    const colon=()=>h('span',{class:'u',text:':'});
+    const tg=h('div',{class:'prange'},tsel[0],colon(),tsel[1],colon(),tsel[2]);
     root.append(h('div',{class:'row'},h('div',{class:'grow'},tx('Nom','name','Marathon de Paris')),h('div',{class:'grow'},tx('Lieu','place'))));
     root.append(h('div',{class:'row'},h('div',{class:'grow'},field('Date',dt)),h('div',{class:'grow'},field('Distance (km)',di)),G.type==='trail'?h('div',{class:'grow'},field('Dénivelé + (m)',dp)):null));
     if(G.type!=='trail')root.append(h('div',{class:'segw'},...[[5,'5 km'],[10,'10 km'],[21.0975,'Semi'],[42.195,'Marathon']].map(([k,l])=>h('button',{type:'button','aria-pressed':String(Math.abs((G.dist||0)-k)<0.2),text:l,onclick:()=>{G.dist=k;chg();draw()}}))));
-    root.append(field('Temps souhaité',tg),h('div',{class:'pace-big'}),pi);
-    const upd=()=>{const e=root.querySelector('.pace-big');if(e)e.textContent=goalPace(G)>0?fmtPace(goalPace(G))+' /km':''};
-    tg.addEventListener('input',upd);di.addEventListener('input',upd);dp.addEventListener('input',upd);upd();
+    root.append(field('Temps souhaité (h:min:s)',tg),h('div',{class:'pace-big'}),pi);
+    function upd(){const e=root.querySelector('.pace-big');if(e)e.textContent=goalPace(G)>0?fmtPace(goalPace(G))+' /km':''}
+    di.addEventListener('input',upd);dp.addEventListener('input',upd);upd();
   };
   draw();return root;
 }
@@ -4153,8 +4173,10 @@ function saveFile(filename,data){
 }
 function wireMisc(){
   for(const k of TABS)$('#t-'+k).addEventListener('click',()=>showTab(k));
-  $('#src-refs').addEventListener('click',()=>{S.profile.src='refs';recomputeZones();renderAll();persist()});
-  $('#src-vma').addEventListener('click',()=>{S.profile.src='vma';recomputeZones();renderAll();persist()});
+  for(const src of['refs','vma']){const b=$('#src-'+src);b.addEventListener('click',()=>{
+    const y=b.getBoundingClientRect().top;S.profile.src=src;recomputeZones();renderAll();persist();
+    window.scrollBy(0,b.getBoundingClientRect().top-y);
+  })}
   $('#gcard').addEventListener('click',()=>showTab('objectifs'));$('#gcard').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();showTab('objectifs')}});
   $('#imp').addEventListener('click',()=>{if(!icu.name){toast('Connecte-toi d\'abord à intervals.icu (onglet Réglages).');showTab('garmin');return}importProfile()});
   $('#v-liste').addEventListener('click',()=>{S.view='liste';persist();renderPlan()});
