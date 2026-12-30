@@ -560,7 +560,7 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
   </section>
 
   <section class="tp" id="tab-suivi" hidden>
-    <div class="shead mo"><h1 class="brand">STRICE running</h1><button class="syncb" id="an-sync" type="button" title="Synchroniser" aria-label="Synchroniser mes sorties"></button></div>
+    <div class="shead mo"><h1 class="brand">STRICE running</h1></div>
     <div id="an-top"></div>
 <div id="an-old" hidden>
     <div class="two">
@@ -615,7 +615,7 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
         <button class="btn danger" id="bk-reset" type="button">Tout réinitialiser</button>
       </div>
       <p class="note">Tout est gardé dans ce navigateur. L'export JSON te permet de changer d'appareil.</p>
-      <p class="note">Version 30/12 · 12 h 50</p>
+      <p class="note">Version 30/12 · 13 h 00</p>
     </div>
   </section>
 </div>
@@ -766,8 +766,17 @@ function applyZones(items){
   for(const s of flat(items))if(s.zone&&ZN[s.zone])s.pace=r05(ZN[s.zone]+(s.off||0));
 }
 
-/* toute séance (hors course) commence par une étape « Échauffement » : on la prélève sur le footing quand c'est possible, sinon on ajoute 10 min */
+/* toute séance (hors course et hors 100 % EF) commence par une étape « Échauffement » : on la prélève sur le footing quand c'est possible, sinon on ajoute 10 min */
+const pureEF=items=>!!(items&&items.length)&&items.every(i=>i.type!=='repeat'&&i.zone==='ef'&&['warmup','interval','cooldown'].includes(i.kind));
+/* 100 % endurance fondamentale : un seul bloc de course, sans échauffement ni retour au calme à part */
+function mergeEF(items){
+  const run=items.find(i=>i.kind==='interval')||items[0];run.kind='interval';
+  for(let k=items.length-1;k>=0;k--){const i=items[k];if(i===run||i.kind==='interval')continue;
+    if(i.endType===run.endType&&run.endType!=='lap'){if(run.endType==='time')run.time+=i.time;else run.dist+=i.dist;items.splice(k,1)}else i.kind='interval'}
+  return items;
+}
 function warmFirst(items){
+  if(pureEF(items))return mergeEF(items);
   const f=items&&items[0];if(!f||(f.type!=='repeat'&&f.kind==='warmup'))return items;
   const easy=f.type!=='repeat'&&f.kind==='interval'&&(f.zone==='ef'||f.targetType!=='pace');
   if(easy&&f.endType==='time'&&f.time>=600){const t=Math.min(600,Math.max(300,Math.round(f.time/240)*60));f.time-=t;items.unshift(st('warmup',{time:t,...zt('ef')}))}
@@ -779,7 +788,7 @@ function ensureWarm(){
   let n=0;
   for(const x of S.plans.flatMap(p=>p.weeks).flatMap(w=>w.sessions).concat(S.free)){
     if(x.race||x.date<TODAY)continue;
-    for(const it of[x.items,x.base])if(it&&it.length){const l=it.length;warmFirst(it);if(it.length!==l)n++}
+    for(const it of[x.items,x.base])if(it&&it.length){const sig=()=>it.map(i=>i.kind||'r').join(),l=sig();warmFirst(it);if(sig()!==l)n++}
   }
   if(n)persist();
 }
@@ -2257,8 +2266,19 @@ async function homeSync(){
   if(!icu.name){toast('Connecte-toi d\'abord à intervals.icu (Réglages).');showTab('garmin');return}
   if(icu.busy)return;
   icu.busy=true;renderAll();
-  try{await fetchActs();icu.resMsg=S.res.acts.length+' sortie(s) course à pied récupérée(s).';icu.homeMsg='Synchronisé à '+new Date().toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})+' · '+icu.resMsg}catch(e){icu.resMsg=icuErr(e);icu.homeMsg=icu.resMsg}
-  icu.busy=false;renderAll();toast(icu.homeMsg);
+  let msg;
+  try{
+    await fetchActs();icu.resMsg=S.res.acts.length+' sortie(s) course à pied récupérée(s).';
+    /* puis envoi des séances : reste de la semaine en cours et semaine à venir */
+    const sc=icu.scope;icu.scope='next2';icu.log=[];
+    try{
+      await icuSync();
+      const sent=icu.log.filter(x=>x.ok).length,left=inScope().filter(x=>!sessProblem(x)&&syncState(x)!=='ok').length;
+      msg=icu.resMsg+' '+(left?'Envoi des séances incomplet : '+icu.status:sent?sent+' séance(s) envoyée(s) à intervals.icu.':'Séances à venir déjà à jour.');
+    }finally{icu.scope=sc}
+  }catch(e){msg=icu.resMsg=icuErr(e)}
+  icu.homeMsg='Synchronisé à '+new Date().toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})+' · '+msg;
+  icu.busy=false;renderAll();toast(msg);
 }
 async function planSync(){
   if(!icu.name){toast('Connecte-toi d\'abord à intervals.icu (Réglages).');showTab('garmin');return}
@@ -2268,7 +2288,7 @@ async function planSync(){
   try{await icuSync()}finally{icu.scope=sc;renderGarmin()}
   toast('Semaine en cours et suivante : '+(icu.status||'synchronisées.'));
 }
-function updPlanSync(){try{anSync()}catch(e){}const b=$('#plan-sync');if(!b)return;b.disabled=icu.busy;b.classList.toggle('spin',icu.busy);b.querySelector('span').textContent='Sync'}
+function updPlanSync(){const b=$('#plan-sync');if(!b)return;b.disabled=icu.busy;b.classList.toggle('spin',icu.busy);b.querySelector('span').textContent='Sync'}
 function sessIcon(s){
   const nm=s.name||'',st=flat(s.items||[]);
   const longr=/\bSL\b|longue/i.test(nm),cote=/côte/i.test(nm),iv=!cote&&st.some(x=>x.kind==='interval');
@@ -2711,7 +2731,6 @@ function renderTop(){
   el.append(ec);
   el.append(scoreCard(from));
 }
-function anSync(){const b=$('#an-sync');if(!b)return;b.replaceChildren(icon('sync'));b.disabled=!!icu.busy;b.classList.toggle('spin',!!icu.busy);if(!b._w){b._w=1;b.onclick=homeSync}}
 /* ---- i18n (FR/EN) ---- */
 const LANGNOTE=()=>LANG==='en'?'\n\nIMPORTANT: write every sentence in English. Keep any French labels given above exactly as written (e.g. "Respect du plan :"), only the sentences after them are in English.':'';
 const I18N=(()=>{
@@ -4643,7 +4662,7 @@ function showTab(t){
   syncHead();
 }
 function renderAll(){
-  ensureWarm();renderHeader();renderProfile();renderObjectifs();renderPlan();renderSeance();renderSyncOne();renderGarmin();renderAiSet();renderSuivi();renderTop();anSync();renderHome();renderOnb();syncHead();
+  ensureWarm();renderHeader();renderProfile();renderObjectifs();renderPlan();renderSeance();renderSyncOne();renderGarmin();renderAiSet();renderSuivi();renderTop();renderHome();renderOnb();syncHead();
 }
 function saveFile(filename,data){
   try{
