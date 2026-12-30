@@ -424,6 +424,10 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
 .dragging .dc.drop{background:#abbbd4;color:#0f2a57;border:2px dashed #5b6f94;opacity:1}.dragging .dc.drop small{color:#0f2a57}
 .dragging .dc:not(.drop){opacity:.35}
 .dragging .dc.drop.over{background:#7f95ba;border:2px solid #0f2a57;transform:scale(1.08)}
+.coach{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.coach h2{margin:0}
+#ai-set label.pair{justify-content:flex-start;text-align:left}#ai-set label.pair input{flex:none;width:20px;height:20px}
+.bk-col{display:flex;flex-direction:column;gap:8px;margin-top:10px}.bk-col .btn{width:100%;min-height:46px;margin:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.bk-danger{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -569,7 +573,6 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
     <div class="card" style="margin-bottom:8px"><div class="tt2"><h2>Langue / Language</h2><span class="sp"></span><span id="lsw-slot"></span></div></div>
     <div class="two">
       <div class="card"><h2>Connexion intervals.icu</h2><div class="stack" id="icu-box" style="margin-top:12px"></div></div>
-      <div class="card"><h2>Ma montre</h2><div class="stack" style="margin-top:12px" id="sync-box"></div></div>
     </div>
     <div class="two" style="margin-top:8px">
       <div class="card"><h2>Assistant IA</h2><div class="stack" id="ai-set" style="margin-top:12px"></div></div>
@@ -585,15 +588,17 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
     </div>
     <div class="card" style="margin-top:8px">
       <h2>Mes données</h2>
-      <div class="row" style="margin-top:10px">
+      <div class="bk-col">
         <button class="btn" id="bk-exp" type="button">Exporter mes données</button>
-        <label class="btn" for="bk-imp" style="display:inline-flex;align-items:center">Importer</label>
+        <label class="btn" for="bk-imp">Importer mes données</label>
         <input type="file" id="bk-imp" accept=".json,application/json" hidden>
         <button class="btn" id="bk-onb" type="button">Refaire l'assistant de démarrage</button>
+      </div>
+      <div class="bk-col bk-danger">
         <button class="btn danger" id="bk-reset" type="button">Tout réinitialiser</button>
       </div>
       <p class="note">Tout est gardé dans ce navigateur. L'export JSON te permet de changer d'appareil.</p>
-      <p class="note">Version 30/12 · 10 h 05</p>
+      <p class="note">Version 30/12 · 10 h 30</p>
     </div>
   </section>
 </div>
@@ -1027,7 +1032,7 @@ const DEF=()=>{const g=newGoal();return{v:2,
   profile:{t10:0,semi:0,mara:0,vma:0,recent:0,src:'refs',manual:{}},
   plans:[{goal:g,weeks:[]}],cur:0,act:0,goal:g,weeks:[],free:[],
   res:{acts:[],fetched:'',bilan:'',conseils:'',ajust:[],notes:{}},
-  ai:{provider:'rules',model:'claude-sonnet-5-5',base:'https://ollama.com/v1'},
+  ai:{provider:'rules',model:'claude-sonnet-5-6',base:'https://ollama.com/v1'},
   onb:false,view:'liste',sel:null,orphans:[]}};
 let S=DEF();
 function setCur(i){
@@ -1039,7 +1044,7 @@ function hydrate(j){
   const d=DEF();const o=Object.assign(d,j);
   o.profile=Object.assign(d.profile,j.profile||{});
   o.res=Object.assign(d.res,j.res||{});o.res.notes=o.res.notes||{};
-  o.ai=Object.assign(d.ai,j.ai||{});
+  o.ai=Object.assign(d.ai,j.ai||{});if(o.ai.model==='claude-sonnet-5-5')o.ai.model='claude-sonnet-5-6';
   o.orphans=Array.isArray(j.orphans)?j.orphans:[];o.free=Array.isArray(j.free)?j.free:[];
   if(!Array.isArray(j.plans)||!j.plans.length){/* ancien format v1 */
     o.plans=[{goal:j.goal||d.goal,weeks:j.weeks||[]}];o.cur=0;o.act=0;
@@ -1401,30 +1406,8 @@ function renderGarmin(){
     if(icu.warn)box.append(h('p',{class:'note warn',style:'margin:0',text:'Aucune allure seuil Course dans ton profil intervals.icu : les allures cibles risquent de ne pas arriver sur la montre. Renseigne-la dans les réglages Course.'}));
     box.append(h('button',{class:'btn wide',type:'button',text:'Se déconnecter',onclick:icuDisconnect}));
   }
-  const sb=$('#sync-box');sb.replaceChildren();
-  if(!icu.name){sb.append(h('p',{class:'note',style:'margin:0',text:'Connecte ton compte intervals.icu pour envoyer ton plan sur ta montre.'}));
-    if(icu.status)sb.append(h('p',{class:'note',role:'status',style:'margin:0;color:var(--ink)',text:icu.status}));return}
-  const list=inScope(),n={ok:0,changed:0,new:0,bad:0};
-  for(const s of list){if(sessProblem(s))n.bad++;else n[syncState(s)]++}
-  sb.append(h('p',{class:'note',style:'margin:0',text:'Plan actif : '+S.plans[S.act].goal.name+(S.plans.length>1?' (le plan secondaire n\'est jamais envoyé)':'')}));
-  sb.append(field('Séances à envoyer',sel([['all','Toutes les séances à venir'],['next2','Cette semaine et la suivante'],['week','Cette semaine']],icu.scope,'Périmètre',v=>{icu.scope=v;renderGarmin()})));
-  sb.append(h('div',{class:'chips',style:'margin:0'},
-    h('div',{class:'chip'},'Nouvelles ',h('b',{text:String(n.new)})),
-    h('div',{class:'chip'},'Modifiées ',h('b',{text:String(n.changed)})),
-    h('div',{class:'chip'},'À jour ',h('b',{text:String(n.ok)})),
-    n.bad?h('div',{class:'chip warn'},'À corriger ',h('b',{text:String(n.bad)})):null));
-  const fc=h('input',{type:'checkbox'});fc.checked=icu.force;fc.addEventListener('change',()=>{icu.force=fc.checked});
-  sb.append(h('label',{class:'pair',style:'gap:8px'},fc,h('span',{class:'u',style:'white-space:normal',text:'Tout renvoyer, même ce qui est à jour (supprime puis recrée, pour relancer l\'export Garmin)'})));
-  sb.append(h('button',{class:'btn primary wide',id:'icu-send',type:'button',disabled:icu.busy,text:icu.busy?'Envoi…':'Envoyer mon plan d\'entraînement sur ma montre',onclick:icuSync}));
-  sb.append(h('button',{class:'btn wide danger',type:'button',disabled:icu.busy,text:'Retirer ces séances de ma montre',onclick:icuRemove}));
-  if(icu.status)sb.append(h('p',{class:'note',role:'status',style:'margin:0;color:var(--ink)',text:icu.status}));
-  if(icu.log.length){
-    const l=h('div',{class:'list'});
-    for(const e of icu.log.slice(0,80))l.append(h('div',{class:'note',style:'margin:0'},(e.ok?'✓ ':'⚠ ')+fmtDate(e.s.date)+' · '+e.s.name+' — '+e.msg));
-    sb.append(l);
-  }
+  if(icu.status)box.append(h('p',{class:'note',role:'status',style:'margin:0;color:var(--ink)',text:icu.status}));
 }
-
 
 async function icuSendOne(s){
   if(!icu.name){toast('Connecte-toi d\'abord à intervals.icu (onglet Paramètres).');return}
@@ -2512,6 +2495,70 @@ function lastRuns(){
   }
   return c;
 }
+/* ---- Coach IA : avis à la demande, ajustements soumis à validation ---- */
+let coachBusy=false,coachMsg='';
+function coachDetail(){
+  return S.res.acts.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,5).map(a=>{
+    const r=sessionReport(a,evalAct(a));
+    const reps=r.R.slice(0,20).map(x=>Math.round(x.d)+' s à '+fmtPace(Math.round(paceOf(x)))+(x.fc?' FC '+x.fc:'')).join(', ');
+    return a.date+' : '+(r.z?'zones FC (min) '+r.z.g.map(Math.round).join('/'):'zones FC inconnues')+(reps?' ; '+(r.hill?'côtes':'répétitions')+' : '+reps:'');
+  }).join('\n');
+}
+function coachTargets(a){
+  const from=a.from>TODAY?a.from:TODAY,max=addDays(TODAY,7),to=a.to<max?a.to:max;
+  return allSessions().filter(s=>s.date>=from&&s.date<=to&&!s.race&&!isRA(s)&&!S.res.acts.some(x=>x.date===s.date));
+}
+async function coachRun(){
+  if(S.ai.provider==='rules'||!aiKey){
+    toast(L2('Choisis un fournisseur d\'IA et saisis ta clé dans « Assistant IA ».','Pick an AI provider and enter your key under “AI assistant”.'));
+    showTab('garmin');setTimeout(()=>{const e=$('#ai-set');if(e)e.closest('.card').scrollIntoView({block:'center'})},60);return;
+  }
+  if(coachBusy)return;
+  if(!S.res.acts.length){toast(L2('Synchronise d\'abord tes sorties.','Sync your runs first.'));return}
+  coachBusy=true;coachMsg='';renderTop();
+  try{
+    const out=parseAI(await callAI(aiPrompt(compareRows())+'\n\nDétail des 5 dernières sorties :\n'+coachDetail()));
+    S.res.coach={at:new Date().toISOString(),bilan:toBullets(out.bilan),conseils:toBullets(out.conseils),
+      ajust:out.ajust.filter(a=>(a.type==='volume'&&a.valeur&&coachTargets(a).length)||a.type==='vma').map(a=>Object.assign({state:'new'},a))};
+    persist();
+  }catch(e){coachMsg=e.message}
+  coachBusy=false;renderTop();
+}
+function coachApply(a){
+  snap();
+  if(a.type==='vma'){S.profile.vma=a.valeur;recomputeZones()}
+  else{
+    const f=1+a.valeur/100;
+    for(const s of coachTargets(a)){
+      eachStep(s.items,x=>{
+        if(!(x.kind==='warmup'||x.kind==='cooldown'||x.zone==='ef'||x.zone==='am'))return;
+        if(x.endType==='distance')x.dist=Math.max(500,Math.round(x.dist*f/100)*100);
+        else if(x.endType==='time')x.time=Math.max(300,Math.round(x.time*f/60)*60);
+      });
+      s.name=s.name.replace(/(Footing EF )(\d+)( min)$/,(m,p,n,u)=>p+Math.round(n*f)+u).replace(/((?:Footing EF|Sortie longue(?: vallonnée)?) )\d+( km)$/,(m,p,u)=>p+Math.round(kmOf(s.items))+u);
+      s.locked=true;s.adj='Coach IA : '+a.raison;
+    }
+  }
+  a.state='applied';persist();renderAll();
+  toast(L2('Ajustement appliqué. Pense à synchroniser ta montre.','Change applied. Remember to sync your watch.'),()=>undo());
+}
+function coachCard(){
+  const C=S.res.coach,c=h('section',{class:'card coach'},h('h2',{class:'ch'},icon('bulb'),'Coach IA'));
+  c.append(h('p',{class:'note',style:'margin:0',text:L2('Un avis sur tes 4 dernières semaines et les 7 jours à venir.','Feedback on your last 4 weeks and the next 7 days.')}));
+  c.append(h('button',{class:'btn primary wide',id:'coach-btn',type:'button',disabled:coachBusy,text:coachBusy?L2('Analyse en cours…','Analysing…'):'Coach IA',onclick:coachRun}));
+  if(coachMsg)c.append(h('p',{class:'note warn',role:'alert',style:'margin:0',text:coachMsg}));
+  if(!C)return c;
+  c.append(h('small',{class:'note',text:L2('Avis du ','Feedback from ')+new Date(C.at).toLocaleString(LOC(),{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}));
+  if(C.bilan)c.append(h('b',{text:L2('Bilan','Summary')}),bulletList(C.bilan));
+  if(C.conseils)c.append(h('b',{text:L2('Conseils','Advice')}),bulletList(C.conseils));
+  for(const a of C.ajust){
+    const box=h('div',{class:'adj'},h('b',{text:a.type==='vma'?'VMA : '+fmtPace(a.valeur)+'/km':L2('Volume ','Volume ')+(a.valeur>0?'+':'')+a.valeur+' %'}),h('span',{class:'note',style:'margin:0',text:a.label+(a.raison?' · '+a.raison:'')}));
+    if(a.state==='new')box.append(h('div',{class:'tools'},h('button',{class:'btn sm primary',type:'button',text:L2('Appliquer','Apply'),onclick:()=>coachApply(a)}),h('button',{class:'btn sm',type:'button',text:L2('Ignorer','Dismiss'),onclick:()=>{a.state='no';persist();renderTop()}})));
+    else box.append(h('small',{class:'note',text:a.state==='applied'?L2('✓ Appliqué','✓ Applied'):L2('Ignoré','Dismissed')}));
+    c.append(box);
+  }
+  return c;
+}
 function renderTop(){
   const el=$('#an-top');if(!el)return;el.replaceChildren();
   const days=perDays(),from=addDays(TODAY,-days+1),pf=addDays(TODAY,-2*days+1),pt=addDays(TODAY,-days);
@@ -2530,6 +2577,7 @@ function renderTop(){
     tile('clock',hm(c.t),'',deltaEl(p&&pc(c.t,p.t),'%',true),'Temps d\'entraînement'),
     tile('bolt',e1?fmtPace(Math.round(e1)):'–',' /km',deltaEl(e1&&e0?e1-e0:null,'s',false),'Allure moy. en endurance')));
   el.append(lastRuns());
+  el.append(coachCard());
   // zones d'allure : temps passé dans chaque zone, séance par séance
   const B=zoneLimits(),f2=s=>fmtPace(Math.round(s));
   const Z=[{l:'Endurance fondamentale',r:'≥ '+f2(B[0]),c:'var(--c2)'},{l:'Endurance active',r:f2(B[0])+'–'+f2(B[1]),c:'var(--c1)'},{l:'Tempo',r:f2(B[1])+'–'+f2(B[2]),c:'var(--c3)'},{l:'Seuil',r:f2(B[2])+'–'+f2(B[3]),c:'var(--c4)'},{l:'VMA',r:'< '+f2(B[3]),c:'var(--c5)'}].map(z=>({...z,t:0}));
@@ -3037,6 +3085,7 @@ Exporter mes données => Export my data
 Importer une sauvegarde => Import a backup
 Import en cours… => Importing…
 Tout réinitialiser => Reset everything
+Importer mes données => Import my data
 Réinitialiser => Reset
 Tout effacer et repartir de zéro ? => Erase everything and start from scratch?
 Refaire l'assistant de démarrage => Redo the setup wizard
@@ -4320,7 +4369,7 @@ async function callAI(prompt){
   try{
     if(A.provider==='anthropic'){
       r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':aiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-        body:JSON.stringify({model:A.model,max_tokens:3000,system:sys,messages:[{role:'user',content:prompt+LANGNOTE()}]})});
+        body:JSON.stringify({model:A.model,max_tokens:8000,system:sys,messages:[{role:'user',content:prompt+LANGNOTE()}]})});
     }else{
       r=await fetch(A.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+aiKey},
         body:JSON.stringify({model:A.model,messages:[{role:'system',content:sys},{role:'user',content:prompt+LANGNOTE()}]})});
@@ -4429,7 +4478,7 @@ function renderSuivi(){
 function renderAiSet(){
   const ab=$('#ai-set');if(ab.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   ab.replaceChildren();const A=S.ai;
-  ab.append(field('Fournisseur',sel([['rules','Règles simples (sans IA)'],['anthropic','IA · Claude (clé API perso)'],['openai','IA · compatible OpenAI (Ollama, etc.)']],A.provider,'Fournisseur',v=>{A.provider=v;persist();renderAiSet();renderSuivi()})));
+  ab.append(field('Fournisseur',sel([['rules','Sans IA'],['anthropic','IA · Claude (clé API perso)'],['openai','IA · compatible OpenAI (Ollama, etc.)']],A.provider,'Fournisseur',v=>{A.provider=v;persist();renderAiSet();renderSuivi()})));
   if(A.provider!=='rules'){
     const mi=h('input',{type:'text',autocomplete:'off','aria-label':'Modèle'});mi.value=A.model;mi.addEventListener('change',()=>{A.model=mi.value.trim();persist()});
     ab.append(field('Modèle',mi));
@@ -4439,8 +4488,9 @@ function renderAiSet(){
     const sv=()=>{aiKey=ki.value.trim();if(rem.checked)LS.set(AIKEY,aiKey);else LS.del(AIKEY)};
     ki.addEventListener('change',sv);rem.addEventListener('change',sv);
     ab.append(field('Clé API du fournisseur',ki),h('label',{class:'pair',style:'gap:8px'},rem,h('span',{class:'u',style:'white-space:normal',text:'Mémoriser dans ce navigateur'})));
-    ab.append(h('p',{class:'note',style:'margin:0',text:'La clé reste dans ton navigateur ; l\'analyse envoie un résumé de tes séances (dates, distances, allures). Une clé saisie dans une page web est visible par cette page : crée-en une dédiée, facile à révoquer.'}));
-  }else ab.append(h('p',{class:'note',style:'margin:0',text:'Sans IA, l\'application analyse tes sorties avec des règles simples. Tu peux activer une IA à tout moment.'}));
+  }
+  ab.append(h('p',{class:'note',style:'margin:0',text:'Avec une clé, le bouton « Coach IA » (onglet Analyse) donne un bilan de tes 4 dernières semaines, des conseils pour les 7 prochains jours et jusqu\'à 2 ajustements (volume ou VMA), appliqués seulement si tu les acceptes. Le temps estimé et le plan restent calculés par l\'application.'}));
+  if(A.provider!=='rules')ab.append(h('p',{class:'note',style:'margin:0',text:'La clé reste dans ce navigateur. Un résumé de tes séances est envoyé au fournisseur, qui facture l\'usage.'}));
 }
 
 /* ---------- assistant de démarrage ---------- */
@@ -4558,7 +4608,7 @@ function wireMisc(){
   });
   $('#bk-onb').addEventListener('click',()=>{S.onb=false;onbStep=0;renderOnb();persist()});
   $('#bk-reset').addEventListener('click',()=>{
-    if(!confirm('Tout effacer et repartir de zéro ?'))return;
+    if(!confirm(L2('Es-tu sûr de vouloir tout réinitialiser ? Tes plans, ton profil et tes analyses seront effacés de cet appareil.','Are you sure you want to reset everything? Your plans, profile and analyses will be erased from this device.')))return;
     LS.del('pm.v2');LS.del('pm.v1');S=DEF();onbStep=0;state=null;recomputeZones();renderAll();
   });
 }
