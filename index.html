@@ -413,6 +413,17 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
 .rep-ok{color:var(--good);font-weight:700}.rep-ko{color:var(--danger);font-weight:700}
 .rep-run{border-top:1px solid var(--line)}.rep-run>summary{cursor:pointer;padding:10px 0;display:flex;align-items:center;gap:10px;list-style:none}.rep-run>summary::-webkit-details-marker{display:none}.rep-t2{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.rep-run>summary small{color:var(--muted)}.rep-pm{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:1.15rem;line-height:1;color:var(--accent-t)}.rep-pm::before{content:'+'}.rep-run[open] .rep-pm::before{content:'−'}.rep-run .rep{padding-bottom:12px}
 .ch .ic-insight{width:28px;height:28px}.ht b .htp{font-size:.72em;font-weight:600;color:var(--muted);white-space:nowrap;display:inline}
+.hnext .hdate{flex:1 0 100%;gap:8px;font:800 1.3rem/1.2 var(--font-head);color:#fff}.hnext .hdate .ic{width:24px;height:24px;color:#9bd2a5}
+.hnext .hbtn{align-self:center;justify-content:center;gap:8px;font-size:.84rem;padding:7px 16px;min-height:36px;margin-top:4px;border-radius:999px}
+.hdrag{margin:-4px 0 0;font-size:.8rem;color:var(--muted)}
+.hweek .hlist{gap:5px}.hweek .hr{padding:5px 10px;min-height:40px;gap:8px}.hweek .hn b{font-size:.86rem;line-height:1.2}.hweek .hn small{font-size:.72rem}.hweek .hr .ic{width:18px;height:18px}
+.hr.mv{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.grip{color:var(--muted);opacity:.6;font-size:.9rem}
+.hr.lifted{opacity:.35}
+.hr.ghost .grip,.hr.ghost .hk{display:none}
+.hr.ghost{position:fixed;z-index:70;width:220px;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.35);transform:scale(1.02);margin:0;padding:5px 10px}
+.dragging .dc.drop{background:#abbbd4;color:#0f2a57;border:2px dashed #5b6f94;opacity:1}.dragging .dc.drop small{color:#0f2a57}
+.dragging .dc:not(.drop){opacity:.35}
+.dragging .dc.drop.over{background:#7f95ba;border:2px solid #0f2a57;transform:scale(1.08)}
 </style>
 </head>
 <body>
@@ -582,7 +593,7 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
         <button class="btn danger" id="bk-reset" type="button">Tout réinitialiser</button>
       </div>
       <p class="note">Tout est gardé dans ce navigateur. L'export JSON te permet de changer d'appareil.</p>
-      <p class="note">Version 29/12 · 23 h 50</p>
+      <p class="note">Version 30/12 · 10 h 05</p>
     </div>
   </section>
 </div>
@@ -2239,6 +2250,53 @@ function sessIcon(s){
   else{box.append(icon('run'));if(longr)box.append(h('span',{class:'bdg'},icon('clock')));else if(iv)box.append(h('span',{class:'bdg'},icon('bolt')))}
   return box;
 }
+const longDate=d=>{const t=new Date(d+'T12:00:00').toLocaleDateString(LANG==='en'?'en-GB':'fr-FR',{weekday:'long',day:'numeric',month:'long'});return t.charAt(0).toUpperCase()+t.slice(1)};
+/* accueil : appui long sur une séance, puis glisser vers un jour à venir de la semaine affichée */
+let dragJustEnded=false;
+function dragSession(row,s,sec){
+  let timer=null,start=null,ghost=null,over=null,pos=null,roll=null,off=null;
+  const days=()=>[...sec.querySelectorAll('.dc')];
+  const hover=()=>{
+    const t=document.elementFromPoint(pos.x,pos.y),c=t&&t.closest('.dc.drop');
+    if(c!==over){if(over)over.classList.remove('over');over=c&&sec.contains(c)?c:null;if(over){over.classList.add('over');haptic()}}
+  };
+  const place=()=>{ghost.style.left=Math.max(6,Math.min(innerWidth-226,pos.x-off.x))+'px';ghost.style.top=(pos.y-off.y)+'px';hover()};
+  const lift=()=>{
+    timer=null;const r=row.getBoundingClientRect();
+    off={x:110,y:86};pos=start;
+    ghost=row.cloneNode(true);ghost.classList.add('ghost');document.body.append(ghost);
+    row.classList.add('lifted');sec.classList.add('dragging');
+    for(const c of days())if(c.dataset.d>=TODAY&&c.dataset.d!==s.date)c.classList.add('drop');
+    haptic();place();
+    roll=setInterval(()=>{const v=Math.abs(pos.y-start.y)<30?0:pos.y<150?-10:pos.y>innerHeight-110?10:0;if(v){window.scrollBy(0,v);hover()}},16);
+  };
+  const down=(x,y)=>{start={x,y};clearTimeout(timer);timer=setTimeout(lift,350)};
+  const move=(x,y,e)=>{
+    if(ghost){e.preventDefault();pos={x,y};place();return}
+    if(timer&&Math.hypot(x-start.x,y-start.y)>10){clearTimeout(timer);timer=null}
+  };
+  const up=cancel=>{
+    clearTimeout(timer);timer=null;if(!ghost)return;
+    const d=!cancel&&over?over.dataset.d:null;
+    clearInterval(roll);ghost.remove();ghost=null;over=null;row.classList.remove('lifted');sec.classList.remove('dragging');
+    for(const c of days())c.classList.remove('drop','over');
+    dragJustEnded=true;setTimeout(()=>{dragJustEnded=false},400);
+    if(!d)return;
+    const busy=allSessions().some(x=>x.id!==s.id&&x.date===d);
+    moveSession(s.id,d);
+    if(busy)toast(L2('Attention : deux séances le '+longDate(d).toLowerCase()+'.','Careful: two sessions on '+longDate(d)+'.'),()=>undo());
+  };
+  row.addEventListener('touchstart',e=>{if(e.touches.length===1)down(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+  row.addEventListener('touchmove',e=>move(e.touches[0].clientX,e.touches[0].clientY,e),{passive:false});
+  row.addEventListener('touchend',e=>{if(ghost)e.preventDefault();up(false)});
+  row.addEventListener('touchcancel',()=>up(true));
+  row.addEventListener('contextmenu',e=>e.preventDefault());
+  row.addEventListener('mousedown',e=>{
+    if(e.button)return;down(e.clientX,e.clientY);
+    const mm=ev=>move(ev.clientX,ev.clientY,ev),mu=()=>{document.removeEventListener('mousemove',mm);document.removeEventListener('mouseup',mu);up(false)};
+    document.addEventListener('mousemove',mm);document.addEventListener('mouseup',mu);
+  });
+}
 function renderHome(){
   updPlanSync();
   const el=$('#home');if(!el)return;el.replaceChildren();
@@ -2256,8 +2314,8 @@ function renderHome(){
     const reps=(nxt.items||[]).filter(i=>i.type==='repeat').reduce((q,i)=>q+i.reps,0),iv=steps.find(s=>s.kind==='interval');
     const third=nxt.race?['Objectif',fmtHMS(G.target),'route']:reps?[reps+' répétitions',(iv&&iv.endType==='time'?(iv.time<60?iv.time+'"':Math.round(iv.time/60)+"'"):iv&&iv.endType==='distance'?(iv.dist>=1000?nf.format(iv.dist/1000)+' km':iv.dist+' m'):'')+(iv&&iv.targetType==='pace'?' à '+fmtPace(iv.pace):''),'up']:['Allure cible',iv?fmtPace(iv.pace)+'/km':(steps.find(s=>s.targetType==='pace')?fmtPace(steps.find(s=>s.targetType==='pace').pace)+'/km':'libre'),'up'];
     const tile=(ic,v,l)=>h('div',{class:'hst'},icon(ic),h('div',null,h('b',{text:v}),h('small',{text:l})));
-    c.append(h('div',{class:'hrow'},h('span',{class:'kick',text:tod?'SÉANCE DU JOUR':'PROCHAINE SÉANCE'}),h('span',{class:'hdate'},icon('cal'),fmtDate(nxt.date)),ra?h('span',{class:'badge ra',text:'RA S'+ra.ra+'/12'}):null),
-      h('div',{class:'htl'},sessIcon(nxt),h('div',null,h('h2',{text:nxt.name.replace(/^S\d+ · /,'')}),h('small',{text:nxt.race?'Course':'Course à pied'}))),
+    c.append(h('div',{class:'hrow'},h('span',{class:'kick',text:tod?'SÉANCE DU JOUR':'PROCHAINE SÉANCE'}),ra?h('span',{class:'badge ra',text:'RA S'+ra.ra+'/12'}):null,h('span',{class:'hdate'},icon('cal'),longDate(nxt.date))),
+      h('div',{class:'htl'},sessIcon(nxt),h('div',null,h('h2',{text:nxt.name.replace(/^S\d+ · /,'')}))),
       h('div',{class:'hsts'},tile('clock','≈ '+(nxt.race?fmtDur(G.target):Math.round(secOf(nxt.items)/60)+' min'),'Durée'),tile('route','≈ '+nf.format(sessKm(nxt))+' km','Distance'),tile(third[2],third[0],third[1]||' ')));
     if(nxt.adj)c.append(h('p',{class:'htip',text:nxt.adj}));
     if(!tod&&all.some(s=>s.date===TODAY&&done(s)))c.append(h('p',{class:'htip',text:'La séance du jour est déjà réalisée.'}));
@@ -2284,6 +2342,7 @@ function renderHome(){
     h('button',{class:'rb',type:'button','aria-label':'Semaine précédente',disabled:homeWk===0,onclick:()=>{homeWk--;renderHome()}},icon('left')),
     h('button',{class:'rb',type:'button','aria-label':'Semaine suivante',disabled:homeWk>=W.length-1,onclick:()=>{homeWk++;renderHome()}},icon('right'))));
   if(w.note||w.ra)sec.append(h('div',{class:'hwb'},w.ra?h('span',{class:'badge ra',text:'Running Addict S'+w.ra+'/12'}):null,w.note?h('span',{class:'badge b',text:w.note}):null));
+  sec.append(h('p',{class:'hdrag',text:L2('Un imprévu ? Maintiens une séance appuyée, puis glisse-la sur le jour qui t\'arrange.','Plans changed? Press and hold a session, then drag it to the day that suits you.')}));
   const strip=h('div',{class:'dstrip'});
   for(let k=0;k<7;k++){
     const d=addDays(w.monday,k),ps=all.filter(s=>s.date===d),L=S.res.acts.filter(a=>a.date===d&&a.dist>1000).sort((a,b)=>b.dist-a.dist);
@@ -2301,13 +2360,16 @@ function renderHome(){
     const b=h('button',{type:'button',class:'dc '+cls,'aria-label':wdOf(d)+' '+d.slice(8)+' : '+lab,onclick:()=>{if(ps.length)openSession(ps[0].id,'accueil')}},h('b',{text:wdOf(d)}),h('small',{text:d.slice(8)}),ic?icon(ic):h('span',{class:'dot'}));
     if(extra&&ps.length)b.append(h('i',{class:'xd',title:'Sortie en plus'}));
     if(!ps.length)b.disabled=true;
+    b.dataset.d=d;
     strip.append(b);
   }
   const lgh=legend([['var(--s-ok)','Séance réalisée'],['var(--s-ex)','Sortie en plus'],['var(--miss)','Séance non faite'],['var(--s-fut)','Séance à venir']]);lgh.classList.add('fill');sec.append(strip,lgh);
   const list=h('div',{class:'hlist'});
   for(const s of w.sessions.slice().sort((a,b)=>a.date<b.date?-1:1)){
     const stt=cm[s.id]?cm[s.id].status:'',ic=stt==='faite'?'check':s.date<TODAY?'dash':s.date===TODAY?'run':'clock';
-    list.append(h('button',{type:'button',class:'hr '+(stt==='faite'?'ok':s.date<TODAY?'miss':'fut'),onclick:()=>openSession(s.id,'accueil')},icon(ic),h('span',{class:'hn'},h('b',{text:s.name.replace(/^S\d+ · /,'')}),h('small',{text:fmtDate(s.date)})),h('span',{class:'hk',text:nf.format(sessKm(s))+' km'})));
+    const row=h('button',{type:'button',class:'hr '+(stt==='faite'?'ok':s.date<TODAY?'miss':'fut'),onclick:()=>{if(!dragJustEnded)openSession(s.id,'accueil')}},icon(ic),h('span',{class:'hn'},h('b',{text:s.name.replace(/^S\d+ · /,'')}),h('small',{text:fmtDate(s.date)})),h('span',{class:'hk',text:nf.format(sessKm(s))+' km'}));
+    if(stt!=='faite'&&!s.race){row.classList.add('mv');row.append(h('span',{class:'grip','aria-hidden':'true',text:'⠿'}));dragSession(row,s,sec)}
+    list.append(row);
   }
   sec.append(list);el.append(sec);
   const fr=h('section',{class:'card'},h('h2',{class:'ovh'},icon('search'),' Overview'));const fb=h('div');fr.append(fb);el.append(fr);
