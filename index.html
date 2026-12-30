@@ -15,21 +15,21 @@
 :root{
   --bg:#e9eef6; --surface:#ffffff; --surface-2:#f2f5fa; --ink:#0a1830; --muted:#4a5870; --line:#cbd5e5;
   --accent:#123a7a; --accent-ink:#ffffff; --danger:#b3261e;
-  --k-warmup:#d69a1f; --k-interval:#d9442b; --k-recovery:#1e9e8f; --k-rest:#8a94a3; --k-cooldown:#4a7bd0; --k-other:#8b5cc8;
+  --k-warmup:#f2b807; --k-interval:#ff6b5e; --k-recovery:#6fd6a6; --k-rest:#8a94a3; --k-cooldown:#7cc6f2; --k-other:#8b5cc8;
   --font-head:"Space Grotesk",Inter,system-ui,sans-serif; --font-body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0a1424; --surface:#101d33; --surface-2:#15263f; --ink:#e9eff9; --muted:#9fb0c8; --line:#25385a;
     --accent:#2f61c4; --accent-ink:#ffffff; --danger:#ff8a80;
-    --k-warmup:#e8b042; --k-interval:#f0674c; --k-recovery:#3cc2b1; --k-rest:#9aa5b5; --k-cooldown:#6e97e6; --k-other:#a98ae0;
+    --k-warmup:#f5c02b; --k-interval:#ff7a6e; --k-recovery:#7fdcb2; --k-rest:#9aa5b5; --k-cooldown:#8ccdf4; --k-other:#a98ae0;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0a1424; --surface:#101d33; --surface-2:#15263f; --ink:#e9eff9; --muted:#9fb0c8; --line:#25385a;
   --accent:#2f61c4; --accent-ink:#ffffff; --danger:#ff8a80;
-  --k-warmup:#e8b042; --k-interval:#f0674c; --k-recovery:#3cc2b1; --k-rest:#9aa5b5; --k-cooldown:#6e97e6; --k-other:#a98ae0;
+  --k-warmup:#f5c02b; --k-interval:#ff7a6e; --k-recovery:#7fdcb2; --k-rest:#9aa5b5; --k-cooldown:#8ccdf4; --k-other:#a98ae0;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -285,7 +285,7 @@ body[data-tab=accueil] #home,body[data-tab=plan] #tab-plan,body[data-tab=profil]
 #perf-box .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}#perf-box .row .grow{min-width:0}
 .mbar{display:flex!important;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}.mbar .btn{min-height:44px}
 #tab-seance .layout{display:flex;flex-direction:column}#tab-seance .aside{order:-1;position:static}
-#tab-seance #s-back{display:none}body[data-from=accueil] #tab-seance>.card{display:none}
+#tab-seance #s-back{display:none}body[data-from=accueil] #tab-seance>.card{display:none}body[data-from=accueil] #n-date,body[data-from=accueil] #n-go{display:none}
  .hero,#prog,.tabs{display:none!important}
  .mo{display:inline-flex}.shortc.mo{display:flex}
  body{padding-top:14px;padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
@@ -443,6 +443,12 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
 .lgd.fill.ovl i{width:10px;height:10px}
 .lgd.ovl span{white-space:nowrap;justify-content:flex-start;gap:4px}.lgd.ovl i{flex:none}
 .lgd.fill.ovl i.lg-now{width:8px;height:11px;border:2px solid var(--ink);border-radius:3px;background:transparent}
+#tab-seance .mbar{display:flex!important;align-items:center;gap:6px}#tab-seance .mbar .btn{flex:none;white-space:nowrap;padding:8px 11px;font-size:.86rem}
+#tab-seance .mbar #n-date{-webkit-appearance:none;appearance:none;flex:1;min-width:0;width:auto;height:44px;min-height:44px;padding:0 4px;text-align:center;font-size:.86rem}
+#tab-seance>.newc{padding:10px 12px}.newc h2{display:flex;align-items:center;gap:7px;font-size:.92rem;margin:0}
+.newg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px;margin-top:8px}.newg .f{min-width:0}.newg .lb{font-size:.62rem;white-space:nowrap}.newg select{width:100%;min-width:0;min-height:34px;height:34px;padding-top:0;padding-bottom:0;font-size:.8rem}
+.cue textarea{display:block;width:100%;box-sizing:border-box;margin-top:8px;resize:vertical;font:.82rem/1.45 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px}
+@media (max-width:360px){#tab-seance .mbar{gap:4px}#tab-seance .mbar .btn{padding:8px 7px;font-size:.76rem}#tab-seance .mbar #n-date{font-size:.76rem;padding:0 2px}#n-date::-webkit-calendar-picker-indicator{display:none}}
 </style>
 </head>
 <body>
@@ -508,16 +514,13 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
   </section>
 
   <section class="tp" id="tab-seance" hidden>
-    <div class="mbar"><button class="btn" id="m-back" type="button">← Plan</button></div>
-    <div class="card">
-      <h2>Créer une séance personnalisée</h2>
-      <div class="row" style="margin-top:10px">
-        <label class="f grow"><span class="lb">Modèle de départ</span><select id="n-tpl"></select></label>
-        <label class="f" style="flex:0 1 180px"><span class="lb">Date</span><input type="date" id="n-date"></label>
-        <label class="f" style="flex:0 1 220px"><span class="lb">Si une séance existe ce jour-là</span><select id="n-mode"><option value="add">Ajouter en plus</option><option value="replace">La remplacer</option></select></label>
-        <button class="btn primary" id="n-go" type="button">Créer la séance</button>
+    <div class="mbar"><button class="btn" id="m-back" type="button">← Plan</button><input type="date" id="n-date" aria-label="Date de la nouvelle séance"><button class="btn primary" id="n-go" type="button">Créer la séance</button></div>
+    <div class="card newc">
+      <h2><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z"/><path d="M14 7l3 3"/></svg><span>Créer une séance personnalisée</span></h2>
+      <div class="newg">
+        <label class="f"><span class="lb">Modèle</span><select id="n-tpl"></select></label>
+        <label class="f"><span class="lb">Si jour déjà pris</span><select id="n-mode"><option value="add">Ajouter en plus</option><option value="replace">La remplacer</option></select></label>
       </div>
-      <p class="note">La séance est ajoutée à ton calendrier à la date choisie, hors des règles du plan. Le profil ci-dessous montre le modèle choisi. Tu peux modifier les étapes avant ou après la création.</p>
     </div>
     <div class="layout" style="margin-top:8px">
       <div class="col">
@@ -545,11 +548,10 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
           <p class="note" id="tip" style="margin:0 0 8px;color:var(--ink)"></p>
           <div class="chips" id="chips"></div>
           <p class="note" id="est-note"></p>
-          <details><summary>Texte envoyé à intervals.icu</summary><pre class="recap" id="recap"></pre></details>
+          <details class="cue"><summary>Consignes sur ta montre</summary><textarea id="recap" class="recap" rows="10" spellcheck="false" aria-label="Consignes sur ta montre"></textarea>
+            <p class="note" id="cue-note">Les lignes qui commencent par « - » sont les étapes guidées.</p><button class="btn sm" id="cue-reset" type="button" hidden>Rétablir le texte automatique</button></details>
           <div id="s-main" style="margin-top:12px">
             <input type="text" id="wname" hidden>
-            <div class="row"><button class="btn sm" id="s-move" type="button">Changer la date</button></div>
-            <label class="f" id="s-datebox" hidden style="margin-top:8px"><span class="lb">Date</span><input type="date" id="wdate"></label>
             
           </div>
         </section>
@@ -613,7 +615,7 @@ html.app input,html.app textarea,html.app [contenteditable="true"]{-webkit-user-
         <button class="btn danger" id="bk-reset" type="button">Tout réinitialiser</button>
       </div>
       <p class="note">Tout est gardé dans ce navigateur. L'export JSON te permet de changer d'appareil.</p>
-      <p class="note">Version 30/12 · 11 h 55</p>
+      <p class="note">Version 30/12 · 12 h 50</p>
     </div>
   </section>
 </div>
@@ -762,6 +764,24 @@ const kmOf=items=>flat(items).reduce((a,s)=>a+est(s).d,0)/1000;
 const secOf=items=>flat(items).reduce((a,s)=>a+est(s).t,0);
 function applyZones(items){
   for(const s of flat(items))if(s.zone&&ZN[s.zone])s.pace=r05(ZN[s.zone]+(s.off||0));
+}
+
+/* toute séance (hors course) commence par une étape « Échauffement » : on la prélève sur le footing quand c'est possible, sinon on ajoute 10 min */
+function warmFirst(items){
+  const f=items&&items[0];if(!f||(f.type!=='repeat'&&f.kind==='warmup'))return items;
+  const easy=f.type!=='repeat'&&f.kind==='interval'&&(f.zone==='ef'||f.targetType!=='pace');
+  if(easy&&f.endType==='time'&&f.time>=600){const t=Math.min(600,Math.max(300,Math.round(f.time/240)*60));f.time-=t;items.unshift(st('warmup',{time:t,...zt('ef')}))}
+  else if(easy&&f.endType==='distance'&&f.dist>=2000){const m=Math.min(2000,Math.round(f.dist/400)*100);f.dist-=m;items.unshift(st('warmup',{endType:'distance',dist:m,...zt('ef')}))}
+  else items.unshift(st('warmup',{time:600,...zt('ef')}));
+  return items;
+}
+function ensureWarm(){
+  let n=0;
+  for(const x of S.plans.flatMap(p=>p.weeks).flatMap(w=>w.sessions).concat(S.free)){
+    if(x.race||x.date<TODAY)continue;
+    for(const it of[x.items,x.base])if(it&&it.length){const l=it.length;warmFirst(it);if(it.length!==l)n++}
+  }
+  if(n)persist();
 }
 
 /* ---------- modèle du plan (17 semaines, calé sur la course) ---------- */
@@ -1248,16 +1268,20 @@ function renderPreview(){
   chips.append(h('div',{class:'chip'},'Durée ',h('b',{text:totT>0?'≈ '+fmtDur(totT):'–'})));
   chips.append(h('div',{class:'chip'},'Distance ',h('b',{text:totD>0?'≈ '+fmtDist(totD):'–'})));
   $('#est-note').textContent='Estimation : les étapes sans allure cible sont comptées à 5:40/km (6:30/km en récupération).'+(laps?' '+laps+' étape(s) « bouton lap » non comptée(s).':'');
-  $('#recap').textContent=cur?icuText(cur.items):'';
+  $('#recap').value=cur?sessText(cur):'';cueState();
 }
 function refresh(){renderPreview();touch()}
+function cueState(){
+  const own=!!state&&state.cue!=null;$('#cue-reset').hidden=!own;
+  $('#cue-note').textContent=own?'Texte personnalisé : modifier les étapes ne le met plus à jour. Les lignes « - » sont les étapes guidées.':'Les lignes qui commencent par « - » sont les étapes guidées.';
+}
 const VMATIP='Sur terrain plat, reposé : après l\'échauffement, parcours la plus grande distance possible en 6 min, à allure régulière. Arrête en cas de douleur ou de malaise. Saisis ensuite la distance dans Profil, Mes performances.';
-function makeDraft(){const k=+$('#n-tpl').value||0,t=TOOL[k];recomputeZones();const d={draft:true,tpl:k,name:t[0],date:$('#n-date').value,items:t[1](),tip:t[2]==='vma'?VMATIP:''};applyZones(d.items);return d}
+function makeDraft(){const k=+$('#n-tpl').value||0,t=TOOL[k];recomputeZones();const d={draft:true,tpl:k,name:t[0],date:$('#n-date').value,items:warmFirst(t[1]()),tip:t[2]==='vma'?VMATIP:''};applyZones(d.items);return d}
 function renderSeance(){
   const has=!!state&&!state.draft;
-  $('#s-main').hidden=!has;$('#s-steps-card').hidden=!state;$('#s-del').hidden=!has;$('#s-datebox').hidden=true;
+  $('#s-main').hidden=!has;$('#s-steps-card').hidden=!state;$('#s-del').hidden=!has;
   $('#s-h').textContent=state&&state.draft?'Aperçu : '+state.name:has?state.name.replace(/^S\d+ · /,'')+' · '+fmtDate(state.date):'Profil de la séance';
-  if(has){$('#wname').value=state.name;$('#wdate').value=state.date}
+  if(has)$('#wname').value=state.name;
   renderEditor();renderPreview();
 }
 let backTo=null;
@@ -1312,7 +1336,8 @@ function icuText(items){
   return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 function hash(str){let x=5381;for(let i=0;i<str.length;i++)x=((x<<5)+x+str.charCodeAt(i))|0;return String(x>>>0)}
-const sessHash=s=>hash(s.date+'|'+s.name+'|'+icuText(s.items));
+const sessText=s=>s.cue!=null?s.cue:icuText(s.items);
+const sessHash=s=>hash(s.date+'|'+s.name+'|'+sessText(s));
 function sessProblem(s){
   for(const x of flat(s.items)){
     if(x.endType==='lap')return 'une étape se termine au bouton lap';
@@ -1377,7 +1402,7 @@ async function icuSync(){
     for(const s of todo)if(s.icu&&s.icu.id){await icuDelete(s.icu.id);s.icu=null}
     for(let i=0;i<todo.length;i+=15){
       const chunk=todo.slice(i,i+15);
-      const ev=chunk.map(s=>({category:'WORKOUT',type:'Run',start_date_local:s.date+'T00:00:00',name:s.name,description:icuText(s.items),external_id:s.xid}));
+      const ev=chunk.map(s=>({category:'WORKOUT',type:'Run',start_date_local:s.date+'T00:00:00',name:s.name,description:sessText(s),external_id:s.xid}));
       const arr=await(await icuFetch('/athlete/0/events/bulk?upsert=true',{method:'POST',body:JSON.stringify(ev)})).json();
       const byX={};for(const e of(Array.isArray(arr)?arr:[]))if(e&&e.external_id)byX[e.external_id]=e;
       chunk.forEach((s,k)=>{
@@ -1430,7 +1455,7 @@ async function icuSendOne(s){
   if(!validDate(s.date)||s.date<TODAY){toast('Choisis une date d\'aujourd\'hui ou à venir.');return}
   try{
     if(s.icu&&s.icu.id)await icuDelete(s.icu.id);
-    const arr=await(await icuFetch('/athlete/0/events/bulk?upsert=true',{method:'POST',body:JSON.stringify([{category:'WORKOUT',type:'Run',start_date_local:s.date+'T00:00:00',name:s.name,description:icuText(s.items),external_id:s.xid}])})).json();
+    const arr=await(await icuFetch('/athlete/0/events/bulk?upsert=true',{method:'POST',body:JSON.stringify([{category:'WORKOUT',type:'Run',start_date_local:s.date+'T00:00:00',name:s.name,description:sessText(s),external_id:s.xid}])})).json();
     const e=Array.isArray(arr)?arr[0]:null;
     s.icu=e&&Number.isFinite(e.id)?{id:e.id,hash:sessHash(s)}:null;persist();renderAll();
     toast('Séance envoyée sur ta montre pour le '+fmtDate(s.date)+'.');
@@ -4186,13 +4211,13 @@ function createSession(){
   snap();recomputeZones();
   const t=TOOL[k],s={id:uid(),xid:'pm-x-'+uid(),role:'custom',date,name:t[0].slice(0,31),items:t[1](),locked:true,icu:null,race:false};
   if(t[2]==='vma'){s.test='vma';s.tip=VMATIP}
-  if(state&&state.draft&&state.tpl===k)s.items=state.items;
+  if(state&&state.draft&&state.tpl===k){s.items=state.items;if(state.cue!=null)s.cue=state.cue}
   if($('#n-mode').value==='replace'){
     const out=x=>{if(x.date!==date||x.race)return true;if(x.icu&&x.icu.id)S.orphans.push({id:x.icu.id});return false};
     for(const w of S.weeks)w.sessions=w.sessions.filter(out);
     S.free=S.free.filter(out);
   }
-  applyZones(s.items);
+  warmFirst(s.items);applyZones(s.items);
   const w=S.weeks.find(x=>x.monday===mondayOf(date));
   if(w){w.sessions.push(s);w.sessions.sort((a,b)=>a.date<b.date?-1:1)}else S.free.push(s);
   renderAll();persist();openSession(s.id);toast('Séance créée pour le '+fmtDate(date)+'.',()=>undo());
@@ -4377,7 +4402,7 @@ function adapt(){
       if(rb&&ra2)name=name.replace(rb.reps+' × ',ra2.reps+' × ');
       if(/(Footing EF|Sortie longue( vallonnée)?) \d+ km$/.test(name))name=name.replace(/\d+ km$/,Math.round(kmOf(items))+' km');
       const changed=on&&sessSummary(items)!==sessSummary(s.base);
-      if(sessSummary(items)!==sessSummary(s.items)){s.items=items;s.name=name;chg=true}
+      if(sessSummary(items)!==sessSummary(s.items)){s.items=items;s.name=name;delete s.cue;chg=true}
       s.adj=changed?d.why:'';if(changed)n++;
     }
   }
@@ -4618,7 +4643,7 @@ function showTab(t){
   syncHead();
 }
 function renderAll(){
-  renderHeader();renderProfile();renderObjectifs();renderPlan();renderSeance();renderSyncOne();renderGarmin();renderAiSet();renderSuivi();renderTop();anSync();renderHome();renderOnb();syncHead();
+  ensureWarm();renderHeader();renderProfile();renderObjectifs();renderPlan();renderSeance();renderSyncOne();renderGarmin();renderAiSet();renderSuivi();renderTop();anSync();renderHome();renderOnb();syncHead();
 }
 function saveFile(filename,data){
   try{
@@ -4642,14 +4667,9 @@ function wireMisc(){
   $('#n-date').value=addDays(TODAY,1);$('#n-date').min=TODAY;
   $('#n-go').addEventListener('click',createSession);
   $('#n-tpl').addEventListener('change',()=>{state=makeDraft();renderSeance()});
-  $('#s-move').addEventListener('click',()=>{$('#s-datebox').hidden=!$('#s-datebox').hidden});
   $('#wname').addEventListener('input',e=>{if(state){state.name=e.target.value;touch();renderSyncOne()}});
-  $('#wdate').addEventListener('change',e=>{
-    if(!state||!validDate(e.target.value))return;
-    state.date=e.target.value;state.locked=true;
-    for(const w of S.weeks)w.sessions.sort((a,b)=>a.date<b.date?-1:1);
-    $('#s-h').textContent=state.name.replace(/^S\d+ · /,'')+' · '+fmtDate(state.date);persist();renderSyncOne();
-  });
+  $('#recap').addEventListener('input',e=>{if(!state)return;const v=e.target.value;if(v===icuText(state.items))delete state.cue;else state.cue=v;cueState();touch();renderSyncOne()});
+  $('#cue-reset').addEventListener('click',()=>{if(!state)return;delete state.cue;$('#recap').value=icuText(state.items);cueState();touch();renderSyncOne()});
   $('#add-step').addEventListener('click',()=>{if(!state)return;state.items.push(st('interval',{endType:'distance',dist:1000}));renderEditor();renderPreview();touch()});
   $('#add-rep').addEventListener('click',()=>{if(!state)return;state.items.push(rep(5,[runD(1000,'r1000'),recT(90)]));renderEditor();renderPreview();touch()});
   $('#s-back').addEventListener('click',()=>{const t=backTo==='accueil'?'accueil':'plan';showTab(t)});
